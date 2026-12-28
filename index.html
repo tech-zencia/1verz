@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lucknow Metro Simulator</title>
+<meta name="claude:search" content="A 3D train driving game on the real Lucknow Metro Red Line. Pick two of the 21 stations on the map, then drive the train, or walk in as a passenger, buy a ticket and ride. Driving has throttle, brakes, doors, speed limits, timetable and a score at every stop. Orange station-mural look with a real city map. Also known as a metro simulator or train simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Yatra+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--org:#e0501a;--deep:#b53410;--yel:#f8c93e;--red:#c41e2a;--ink:#23262b;--pap:#fff8ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--org);color:var(--pap);font:600 16px/1.4 Mukta,"Nirmala UI","Segoe UI",sans-serif;-webkit-user-select:none;user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,select{font:inherit;color:inherit;border:0;border-radius:6px;min-height:44px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+[hidden]{display:none!important}
+/* start screen */
+#menu{position:fixed;inset:0;background:linear-gradient(#cf3f14,#ee7420);display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);overflow:auto}
+#menu .left{padding:clamp(18px,4vh,44px) 0 120px clamp(18px,3vw,48px);z-index:2;display:flex;flex-direction:column;gap:14px;align-self:center}
+h1{font-size:clamp(36px,5vw,52px);line-height:1;margin:0;font-weight:800}
+#menu h2{margin:8px 0 -8px;font-size:22px;line-height:1.1}
+#menu p{margin:0;font-weight:400;font-size:17px;max-width:36ch}
+.fld{display:grid;gap:3px}.fld span{font-size:15px}
+select{background:var(--pap);color:var(--ink);padding:0 10px;font-size:17px;width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.go{background:var(--ink);color:#fff;font-size:20px;min-height:56px;border-bottom:6px solid var(--red)}.go:hover{background:#000}.go:disabled{opacity:.75;cursor:progress}
+.alt{background:transparent;box-shadow:inset 0 0 0 2px var(--pap)}.alt:hover{background:#0002}
+#map{width:100%;height:100%;display:block;cursor:pointer;min-height:560px}
+#city{position:fixed;left:0;right:0;bottom:0;width:100%;height:min(17vh,130px);pointer-events:none}
+small{font-size:13px;font-weight:400}small a{color:inherit}summary{cursor:pointer}
+/* driving */
+#hud>*{position:fixed}
+#strip{top:0;left:0;right:0;height:44px;background:var(--ink);border-bottom:4px solid var(--red)}
+#strip canvas{width:100%;height:100%;display:block}
+.sign{background:var(--ink);border-bottom:6px solid var(--red);border-radius:6px;padding:8px 14px}
+#next{left:50%;bottom:16px;transform:translateX(-50%);width:min(420px,calc(100vw - 420px));text-align:center}
+#next b{display:block;font-size:24px;line-height:1.15}#next i{font-style:normal;font-weight:400;font-size:16px}
+#dist{display:flex;justify-content:space-between;margin-top:4px;font-size:18px;font-variant-numeric:tabular-nums}
+#gauge{position:relative;height:16px;border-radius:3px;margin:6px 0 4px;background:linear-gradient(90deg,#4a4e55 0 37.5%,#2f8f55 37.5% 62.5%,#4a4e55 62.5%)}
+#gauge u{position:absolute;top:-3px;width:4px;height:22px;background:#fff;margin-left:-2px}#gauge s{position:absolute;left:50%;top:0;width:2px;height:16px;margin-left:-1px;background:var(--yel)}
+#dial{left:14px;bottom:12px;width:190px;height:190px}
+#lever{right:14px;bottom:14px;width:84px;height:262px;touch-action:none;cursor:ns-resize;padding:0;background:var(--ink);border-radius:8px;border-bottom:6px solid var(--red)}
+#btns{right:108px;bottom:14px;display:grid;grid-template-columns:repeat(1,84px);gap:6px}
+#btns button,#tools button{background:var(--ink);font-size:15px;line-height:1.1}#btns button:hover,#tools button:hover{background:#3a3f47}
+#btns .eb{background:var(--red)}#btns .hot{background:var(--yel);color:var(--ink)}
+#tools{top:56px;left:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 210px)}#tools button{padding:0 12px;opacity:.92}#tools .on{background:var(--yel);color:var(--ink)}
+#mini{top:56px;right:12px;width:176px;height:176px;border-radius:8px;border:3px solid var(--ink)}#mini.big{width:min(74vh,calc(100vw - 24px));height:min(74vh,calc(100vw - 24px))}
+#msg{top:112px;left:50%;transform:translateX(-50%);text-align:center;max-width:min(560px,calc(100vw - 420px));display:grid;gap:8px;justify-items:center;pointer-events:none}
+#hint{background:var(--yel);color:var(--ink);border-radius:6px;padding:7px 16px;font-size:18px}#toast{background:var(--ink);border-radius:6px;padding:7px 16px;font-size:17px;font-weight:400}#warn{background:var(--red);border-radius:6px;padding:7px 16px;font-size:20px}
+#stat{left:14px;bottom:206px;font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;padding:7px 12px}
+/* walking */
+#stick,#act{display:none}.pax #dial,.pax #lever,.pax #btns,.pax #stat,.pax #bCam,.pax #bAuto{display:none}
+.street #strip{display:none}.street #tools,.street #mini{top:12px}.street #msg{top:68px}
+.pax #act:not([hidden]){display:block;left:50%;bottom:158px;transform:translateX(-50%);background:var(--yel);color:var(--ink);font-size:20px;padding:0 24px;min-height:52px}
+@media(pointer:coarse){.pax #stick{display:block;left:18px;bottom:140px;width:128px;height:128px;border-radius:50%;background:#23262b99;border:3px solid #fff6;touch-action:none}#stick i{position:absolute;left:36px;top:36px;width:50px;height:50px;border-radius:50%;background:var(--pap)}.pax #act:not([hidden]){left:auto;right:16px;bottom:170px;transform:none}}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:#17120dc9;padding:14px;overflow:auto}
+.card{background:var(--org);border-bottom:10px solid var(--red);border-radius:8px;padding:24px 28px;width:min(620px,100%);display:grid;gap:14px;max-height:calc(100vh - 28px);overflow:auto}
+.card h2{margin:0;font-size:36px;line-height:1.05}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:4px 6px 4px 0;text-align:right;font-weight:400}th{font-size:15px}td:first-child,th:first-child{text-align:left}td:first-child{font-weight:600}tr+tr{border-top:1px solid #ffffff40}
+.keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 12px;font-weight:400}.keys b{color:var(--yel)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{padding:0 20px;flex:1}
+@media(max-width:800px){#menu{grid-template-columns:minmax(0,1fr)}#menu .left{padding:18px 16px 0;align-self:start}#map{min-height:0;height:520px}#city{position:static;height:84px;align-self:end}#btns .eb{font-size:13px}
+#dial{width:120px;height:120px;left:6px;bottom:128px}#stat{bottom:252px;left:8px;font-size:14px}#next{left:8px;right:8px;width:auto;transform:none;bottom:8px;padding:6px 10px}#next b{font-size:19px}#lever{bottom:128px;right:8px;width:70px;height:220px}#btns{right:84px;bottom:128px;grid-template-columns:70px}#mini{width:104px;height:104px}#tools{max-width:calc(100vw - 130px)}#tools button{padding:0 9px;font-size:14px}#msg{top:212px;max-width:calc(100vw - 20px);width:100%}.keys{grid-template-columns:auto 1fr}}
+@media(max-height:480px){#lever{height:176px}#dial{width:120px;height:120px}#stat{display:none}#mini{width:96px;height:96px}#next{bottom:6px}#msg{top:104px}#btns{gap:3px}#btns button{min-height:40px}}
+/* loading screen */
+#load{position:fixed;inset:0;z-index:50;background:#6a58e2;overflow:hidden;transition:opacity .55s}#load.out{opacity:0;pointer-events:none}
+#loadArt{position:absolute;inset:0;width:100%;height:100%}
+#loadT{position:absolute;left:0;right:0;top:7vh;text-align:center;color:#fff;font-family:"Yatra One",Mukta,"Nirmala UI",sans-serif;font-weight:400;line-height:1;text-shadow:0 4px 0 #3a2a8a55}
+#loadT b{display:block;font-weight:400;font-size:min(20vh,25vw);line-height:1.12}#loadT i{font-style:normal;font-size:min(5.4vh,8vw)}
+#loadB{position:absolute;left:clamp(16px,3vw,48px);right:clamp(16px,3vw,48px);bottom:clamp(14px,3vh,30px);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:end;min-height:56px}
+#loadTip{font-weight:400;font-size:17px;text-wrap:balance}#loadMsg{font-size:16px;text-align:right}
+#loadBox{grid-column:1/-1;height:7px;border-radius:4px;background:#ffffff40;overflow:hidden}#loadBar{height:100%;background:var(--yel);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s}
+#loadGo{font-size:21px;padding:0 34px;min-height:54px;background:var(--yel);color:var(--ink)}#loadGo:hover{background:#ffdd78}.ready #loadBox,.ready #loadMsg{display:none}
+.lTrain{animation:lt 17s linear infinite}@keyframes lt{from{transform:translateX(-10px)}to{transform:translateX(var(--w))}}.lAuto{animation:la .5s ease-in-out infinite alternate}@keyframes la{to{transform:translateY(-1.6px)}}
+@media(prefers-reduced-motion:reduce){.lTrain{animation:none;transform:translateX(560px)}.lAuto{animation:none}}
+@media(max-width:600px){#loadB{grid-template-columns:1fr}#loadMsg{text-align:left}#loadGo{width:100%}}
+</style></head><body>
+<div id="load"><svg id="loadArt" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Lucknow at dusk: the clock tower, Rumi Darwaza, an auto-rickshaw and a metro train"></svg>
+<h1 id="loadT"><b>लखनऊ</b><i>Lucknow</i></h1>
+<div id="loadB"><span id="loadTip"></span><span id="loadMsg">Loading</span><button id="loadGo" hidden>Enter the city</button><div id="loadBox" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="loadBar"></div></div></div></div>
+<script>/* a file that does not arrive would leave a hole in the city: load again by itself twice, then say so */
+addEventListener('error', e => { const t = e.target; if (!t || t.tagName !== 'SCRIPT' || document.getElementById('lost')) return; try { const n = +sessionStorage.lost || 0; if (n < 2) { sessionStorage.lost = n + 1; location.reload(); return; } } catch { } const b = document.createElement('button'); b.id = 'lost'; b.textContent = 'Part of the game did not load. Load again'; b.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;padding:8px 18px;background:#f8c93e;color:#23262b'; b.onclick = () => location.reload(); document.body.append(b); }, true);</script>
+<script src="loading.js"></script>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="strip"><canvas id="line"></canvas></div>
+  <div id="tools"><button id="bCam">Camera</button><button id="bAuto">Autopilot</button><button id="bFast" title="Fast forward, autopilot only">Speed 1x</button><button id="bSnd">Sound on</button><button id="bPause">Pause</button></div>
+  <canvas id="mini" title="Map (M)"></canvas>
+  <div id="msg"><div id="warn" role="alert" hidden></div><div id="hint" hidden></div><div id="toast" hidden></div></div>
+  <div id="stat" class="sign"></div>
+  <canvas id="dial"></canvas>
+  <div id="next" class="sign"><i id="nLbl"></i><b id="nEn"></b><i id="nHi"></i><div id="gauge" hidden><s></s><u></u></div><div id="dist"><span id="dD"></span><span id="dT"></span></div></div>
+  <div id="btns"><button id="bDoor">Doors</button><button id="bHorn">Horn</button><button id="bEB" class="eb">Emergency brake</button></div>
+  <div id="stick" aria-label="Walk"><i></i></div><button id="act" hidden></button>
+  <canvas id="lever" aria-label="Power and brake lever"></canvas>
+</div>
+<main id="menu" inert>
+  <div class="left"><h1>Lucknow</h1>
+    <p>Pick where to start, then walk and drive anywhere in the city.</p>
+    <label class="fld"><span>Start at</span><select id="sStart"></select></label>
+    <button class="go" id="roam" disabled>Explore the city</button>
+    <div class="two"><label class="fld"><span>Time of day</span><select id="sSky"></select></label><label class="fld"><span>Graphics</span><select id="sGfx"><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option></select></label></div>
+    <h2>Metro trip</h2>
+    <div class="two"><label class="fld"><span>From</span><select id="sFrom"></select></label><label class="fld"><span>To</span><select id="sTo"></select></label></div>
+    <button class="alt" id="go" disabled>Drive the metro</button>
+    <div class="two"><button class="alt" id="walk" disabled>Be a passenger</button><button class="alt" id="ride" disabled>Watch autopilot</button></div>
+    <small id="best"></small>
+    <small>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Fan-made, not an official UPMRC product.</small>
+    <small><details><summary>Characters by Mrxxx, Kalakar, Nodeaxis Interactive, Aashutosh Dabhade and dk8026854. Vehicles by kreems, Jamie Hamel-Smith, annaandrei and bhagathartworks</summary><a href="https://sketchfab.com/3d-models/motorcycle-custom-bike-jawa-low-poly-13771fe558604aedae09b5157029e790">Motorcycle - Custom Bike JAWA</a> by kreems, <a href="https://sketchfab.com/3d-models/three-cylinder-naked-street-bike-0897a975845647919728095d117a6255">Three Cylinder Naked Street Bike</a> by Jamie Hamel-Smith, <a href="https://sketchfab.com/3d-models/retro-vespa-scooter-d2841db11a87440b990a595c3a3f46d1">Retro Vespa scooter</a> by annaandrei, <a href="https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d">Autorikshaw - Indian Tuk Tuk</a> by bhagathartworks (changed for this game), <a href="https://sketchfab.com/3d-models/indian-character-named-sanjay-t-pose-with-rigged-f7d4c862e6ab4627bf20f50f151114b7">Sanjay</a> by Mrxxx, <a href="https://sketchfab.com/3d-models/indian-male-character-a311adcb82a3457db16a548a8d261114">Indian Male Character</a> by Kalakar, <a href="https://sketchfab.com/3d-models/modern-indian-woman-830d8ed3236a4221862290b81807f408">Modern Indian Woman</a>, <a href="https://sketchfab.com/3d-models/indian-teenager-b2804b40f671431ca7b5cc53b239175e">Indian Teenager</a> and <a href="https://sketchfab.com/3d-models/indian-overweight-man-striped-shirt-0a6adb6858464e3eb4ffcd2a99d7ba91">Indian Overweight Man Striped Shirt</a> by Nodeaxis Interactive, <a href="https://sketchfab.com/3d-models/indian-male-metaverse-avatar-in-formal-dress-6601baa7ba42442799df5b848400ec69">Indian male metaverse avatar in formal Dress</a> by Aashutosh Dabhade, <a href="https://sketchfab.com/3d-models/woman-5ac7e1f0153646539e49c2cb49e08fa1">Woman</a> by dk8026854, all <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed for this game. Movements from Mixamo.</details></small>
+  </div>
+  <canvas id="map" aria-label="City map. Click a station to choose where the metro trip starts, then where it ends."></canvas>
+  <canvas id="city" aria-hidden="true"></canvas>
+</main>
+<div id="pause" class="panel" hidden><div class="card"><h2>Paused</h2>
+  <div class="keys" id="kWalk" hidden><b>W A S D</b><span>Walk</span><b>Shift</b><span>Walk faster</span><b>Drag</b><span>Look around</span><b>Click</b><span>Look with the mouse</span><b>← →</b><span>Turn</span><b>E</b><span>Use what is in front of you</span><b>F</b><span>Fast forward while waiting or riding</span><b>M</b><span>Big map</span><b>P</b><span>Pause</span></div>
+  <div class="keys" id="kRoam" hidden><b>W A S D</b><span>Walk or drive</span><b>Shift</b><span>Run</span><b>Space</b><span>Jump, or handbrake</span><b>E</b><span>Get in or out, use things</span><b>Drag</b><span>Look around</span><b>Wheel</b><span>Camera distance</span><b>C</b><span>First person</span><b>H</b><span>Horn</span><b>R</b><span>Put the vehicle back on the road</span><b>M</b><span>City map</span><b>P</b><span>Pause</span></div>
+  <div class="keys" id="kDrive"><b>W / ↑</b><span>More power</span><b>S / ↓</b><span>More brake</span><b>X</b><span>Coast</span><b>Space</b><span>Emergency brake</span><b>D</b><span>Doors</span><b>H</b><span>Horn</span><b>C</b><span>Change camera</span><b>A</b><span>Autopilot</span><b>M</b><span>Big map</span><b>F</b><span>Fast forward on autopilot</span><b>Drag</b><span>Look around</span><b>P</b><span>Pause</span></div>
+  <div class="row"><button class="go" id="resume">Keep driving</button><button class="alt" id="quit">Back to map</button></div></div></div>
+<div id="tkt" class="panel" role="dialog" aria-label="Ticket machine" hidden><div class="card"><h2>Where to?</h2><label class="fld"><span id="tkFrom"></span><select id="sTk"></select></label><div class="row"><button class="go" id="tkBuy"></button><button class="go" id="tkCard"></button></div><button class="alt" id="tkX">Close</button></div></div>
+<div id="end" class="panel" hidden><div class="card"><h2 id="eT"></h2><div id="eS"></div><table id="eR"></table><div class="row"><button class="go" id="again">Drive again</button><button class="alt" id="back">Back to map</button></div></div></div>
+<script src="three.min.js"></script><script src="mapdata.js"></script><script src="oldmap.js"></script><script src="world.js"></script><script src="train.js"></script><script src="stations.js"></script><script src="lucknow.js"></script><script src="city.js"></script><script src="surface.js"></script><script src="plants.js"></script><script src="landmarks.js"></script><script src="oldcity.js"></script><script src="husain.js"></script><script src="charbagh.js"></script><script src="residency.js"></script><script src="roads.js"></script><script src="flyover.js"></script><script src="road1.js"></script><script src="road2.js"></script><script src="road3.js"></script><script src="road4.js"></script><script src="kaiser.js"></script><script src="vidhan.js"></script><script src="univ.js"></script>
+<script src="chhota.js"></script>
+<script src="bara.js"></script><script src="line1.js"></script><script src="line2.js"></script><script src="line3.js"></script><script src="line4.js"></script><script src="line5.js"></script><script src="line6.js"></script><script src="line7.js"></script>
+<script src="line8.js"></script><script src="line9.js"></script><script src="line10.js"></script><script src="line11.js"></script><script src="line12.js"></script><script src="line13.js"></script><script src="gomti.js"></script><script src="gomtimap.js"></script><script src="gomtipark.js"></script><script src="jm.js"></script><script src="chowk.js"></script><script src="ganj.js"></script><script src="game.js"></script><script src="passenger.js"></script><script src="roam.js"></script><script src="anim.js"></script><script src="anim-ride.js"></script><script src="sanjay.js"></script><script src="me.js"></script><script src="hero.js"></script><script src="kurta.js"></script><script src="people.js"></script><script src="crowd.js"></script><script src="jawa.js"></script><script src="street.js"></script><script src="vespa.js"></script><script src="tuktuk.js"></script><script src="vehicles.js"></script><script src="fleet.js"></script><script src="ride.js"></script><script src="gps.js"></script><script src="jobs.js"></script><script src="career.js"></script><script src="hud.js"></script><script src="crash.js"></script><script src="parking.js"></script><script src="voice.js"></script><script src="voice/pack.js"></script><script src="fx.js"></script><script src="water.js"></script><script src="suspension.js"></script><script src="traffic.js"></script><script src="particles.js"></script><script src="bikeview.js"></script><script src="skies.js"></script><script src="streetpics.js"></script><script src="light.js"></script>
+</body></html>

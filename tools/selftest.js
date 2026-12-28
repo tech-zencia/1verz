@@ -1,0 +1,5 @@
+// Paste in the browser console (or load after game.js) and call selftest(from, to, human)
+window.selftest = (a, b, human) => { window.TESTING = 1; start(a, b, !human); let n = 0, over = -9, br = false; while (G.mode === 'run' && n++ < 300000) { const g = G;
+  if (human) { if (g.doors === 'open' && g.waited > 12 && g.next !== g.to) toggleDoors(); if (!g.moving || g.doors !== 'closed') { g.lever = -2; br = false; } else { const need = g.v * g.v / 2 / Math.max(g.d - .6, .1); if (g.v === 0 && Math.abs(g.d) < 3) toggleDoors(); else { if (need > .62) br = true; if (g.v < 1 && g.d > 3) br = false; g.lever = br ? (need > .9 ? -4 : need > .68 ? -3 : need > .42 ? -2 : need > .15 ? -1 : 0) : g.v > g.perm - .8 ? -2 : g.v < g.perm - 2.5 ? (g.d < 30 && g.v > 2 ? 0 : 3) : 0; } } }
+  step(1 / 60); over = Math.max(over, (G.v - G.perm) * 3.6); }
+  return JSON.stringify({ end: G.mode, secs: Math.round(G.t), km: +(G.dist / 1000).toFixed(2), over: +over.toFixed(1), n: G.log.length, worstStop: Math.max(...G.log.map(l => l.e ?? 99)).toFixed(2), late: Math.round(Math.max(...G.log.map(l => l.late))), pts: G.log.map(l => l.pts).join() }); };

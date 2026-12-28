@@ -1,0 +1,43 @@
+// Route finder checks without a browser. Run in the project folder: node tools/gpstest.js [routes] [seed]
+const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const c = { console, performance, Math, addEventListener() { }, requestAnimationFrame() { }, document: {}, $: () => ({ addEventListener() { } }), toast(t) { c.told = t; } }; c.window = c; vm.createContext(c); vm.runInContext(read('mapdata.js'), c);
+vm.runInContext(`var D = LKO, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;` + `const RM = { on: false, x: 0, y: 0, z: 0, yaw: 0, veh: null }, ROAM = { h: {}, on(e, f) { (this.h[e] = this.h[e] || []).push(f); }, fire(e, ...a) { for (const f of this.h[e] || []) f(...a); } };\n` + read('gps.js').replace("'use strict';", '') + `\n;Object.assign(window, { GPS, RM, ROAM, T: () => gpsTarget })`, c);
+const N = +process.argv[2] || 1000; let seed = +process.argv[3] || 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = l => l[Math.floor(rnd() * l.length)], hyp = Math.hypot;
+let bad = 0; const fail = (...a) => { if (bad++ < 12) console.log('FAIL', ...a); };
+const G = c.gpsGraph(), D = c.LKO, builds = [c.GPS.ms]; for (let i = 0; i < 4; i++) { c.GPS.g = null; c.gpsGraph(); builds.push(c.GPS.ms); } const g = c.GPS.g;
+console.log(`graph: ${g.R.length} roads, ${g.nx.length} junctions and ends, ${g.M} directed edges, ${g.km.toFixed(0)} km, main network ${g.mainKm.toFixed(0)} km (${(g.mainKm / g.km * 100).toFixed(1)}%). Build ms: ${builds.map(b => b.toFixed(0)).join(', ')}`);
+// own grid of road segments, straight from D.roads
+const cell = new Map(), roads = D.roads.filter(r => r[1] < 2); for (const [w, one, a] of roads) for (let i = 0; i < a.length - 2; i += 2) { const L = hyp(a[i + 2] - a[i], a[i + 3] - a[i + 1]); if (!L) continue; const s = [a[i], a[i + 1], (a[i + 2] - a[i]) / L, (a[i + 3] - a[i + 1]) / L, L, one], seen = new Set(); for (let d = 0; d <= L + 10; d += 10) for (const p of [-10, 10]) for (const q of [-10, 10]) { const k = Math.floor((s[0] + s[2] * Math.min(d, L) + p) / 50) + ',' + Math.floor((s[1] + s[3] * Math.min(d, L) + q) / 50); if (!seen.has(k)) { seen.add(k); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(s); } } }
+const T = 2.6, legal = (x, z, ux, uz) => { let on = false, dir = false; for (const s of cell.get(Math.floor(x / 50) + ',' + Math.floor(z / 50)) || []) { const t = Math.max(0, Math.min(s[4], (x - s[0]) * s[2] + (z - s[1]) * s[3])); if (hyp(s[0] + s[2] * t - x, s[1] + s[3] * t - z) > T) continue; on = true; const k = ux * s[2] + uz * s[3]; if (s[5] ? k > .8 : Math.abs(k) > .8) dir = true; } return [on, dir]; };
+const place = () => { const r = pick(roads)[2], i = Math.floor(rnd() * (r.length / 2 - 1)) * 2, t = rnd(), o = rnd() < .3 ? 300 : 12; return [r[i] + (r[i + 2] - r[i]) * t + (rnd() - .5) * o, r[i + 1] + (r[i + 3] - r[i + 1]) * t + (rnd() - .5) * o]; };
+const ms = [], ratio = []; let none = 0, km = 0, steps = 0, off = 0, wrong = 0, far = 0;
+for (let n = 0; n < N; n++) {
+  const a = place(), b = place(), t0 = performance.now(), r = c.gpsRoute(...a, ...b); ms.push(performance.now() - t0); if (!r) { none++; fail('no route', a, b); continue; }
+  const P = r.pts; let len = 0; for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], L = hyp(dx, dz); len += L; steps++; if (L < 3.5) { if (!legal(...P[i], 1, 0)[0]) { off++; fail('off road', P[i]); } continue; } for (let d = 1; d < L; d += Math.max(4, L / 40)) { const [on, dir] = legal(P[i - 1][0] + dx * d / L, P[i - 1][1] + dz * d / L, dx / L, dz / L); if (!on) { off++; fail('off road', P[i - 1], P[i]); break; } if (!dir) { wrong++; fail('against one-way', P[i - 1], P[i], L.toFixed(1)); break; } } }
+  if (Math.abs(len - r.len) > .5) fail('length', len, r.len); km += len / 1000; const air = hyp(a[0] - b[0], a[1] - b[1]); if (air > 800) ratio.push([len / air, a.map(Math.round), b.map(Math.round), Math.round(len)]);
+  if (Math.max(hyp(P[0][0] - a[0], P[0][1] - a[1]), hyp(P.at(-1)[0] - b[0], P.at(-1)[1] - b[1])) > 400) far++;
+}
+ms.sort((a, b) => a - b); ratio.sort((a, b) => a[0] - b[0]); const q = (l, p) => l[Math.min(l.length - 1, Math.floor(l.length * p))];
+console.log(`${N} routes, ${km.toFixed(0)} km, ${steps} steps: none ${none}, off road ${off}, against one-way ${wrong}, joined the network over 400 m away ${far}`);
+console.log(`route ms: median ${q(ms, .5).toFixed(1)}, 95% ${q(ms, .95).toFixed(1)}, worst ${q(ms, 1).toFixed(1)}. Length over straight line: median ${q(ratio, .5)[0].toFixed(2)}, 95% ${q(ratio, .95)[0].toFixed(2)}, worst`, ratio.slice(-4).map(r => r[0].toFixed(1) + ' ' + JSON.stringify(r.slice(1))).join('  '));
+// time against a plain search over all edges, from a junction to a junction
+const E = g.E, inside = [...Array(g.M).keys()].filter(e => g.main[e] && !E.bad[e] && E.s1[e] !== E.s0[e]); let same = 0, tests = Math.min(60, N);
+for (let n = 0; n < tests; n++) {
+  const a = pick(inside), b = pick(inside), mid = e => c.gpsAt(g.R[E.r[e]], (E.s0[e] + E.s1[e]) / 2), A = mid(a), B = mid(b), r = c.gpsFind(...A, ...B); const cost = new Float64Array(g.M).fill(1e12), W = e => Math.abs(E.s1[e] - E.s0[e]) / g.R[E.r[e]].v; let Q = [a], best = 1e12;
+  if (a === b) { same++; continue; } cost[a] = W(a) / 2; while (Q.length) { const X = new Set(); for (const e of Q) for (const k of g.out[E.b[e]]) { if (E.bad[k]) continue; const t = cost[e] + c.gpsBend(E, e, k); if (k === b) best = Math.min(best, t + W(k) / 2); if (t + W(k) < cost[k] - 1e-9) { cost[k] = t + W(k); X.add(k); } } Q = [...X]; }
+  if (r.time <= best + .01) same++; else fail('slower than the plain search', r.time, best, A, B);
+}
+console.log(`fastest route confirmed on ${same} of ${tests}`);
+// drive along routes: distance falls, turns are announced on the correct side, no needless new routes
+let runs = 0, turns = 0, said = new Set(), plans = 0; const plan = c.gpsPlan; const RM = c.RM; RM.on = true;
+for (let n = 0; n < 40; n++) {
+  const a = place(), b = place(); if (hyp(a[0] - b[0], a[1] - b[1]) < 1500) continue; const r0 = c.gpsRoute(...a, ...b); RM.veh = { yaw: Math.atan2(r0.pts[1][1] - r0.pts[0][1], r0.pts[1][0] - r0.pts[0][0]), v: 14 }; [RM.x, RM.z] = r0.pts[0]; c.gpsSet(...b, 'x'); const r = c.GPS.route; let left = 1e9, at = 0, i = 1; runs++;
+  for (const t of r.turns) { turns++; const P = s => { let i = 1; while (i < r.cum.length - 1 && r.cum[i] < s) i++; const k = Math.min(1, (s - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1])), p = r.pts[i - 1], q = r.pts[i]; return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; }; if (/right|left/.test(t.say)) { const p = P(Math.max(0, t.s - 25)), q = P(t.s), w = P(Math.min(r.len, t.s + 60)), x = (q[0] - p[0]) * (w[1] - q[1]) - (q[1] - p[1]) * (w[0] - q[0]); if (Math.abs(x) > 300 && (x > 0) !== /right/.test(t.say)) c.odd = (c.odd || 0) + 1; } }
+  while (at < r.len) { at += 14 * .1; while (i < r.cum.length - 1 && r.cum[i] < at) i++; const k = Math.min(1, (at - r.cum[i - 1]) / (r.cum[i] - r.cum[i - 1])), p = r.pts[i - 1], q = r.pts[i]; RM.x = p[0] + (q[0] - p[0]) * k; RM.z = p[1] + (q[1] - p[1]) * k; RM.veh.yaw = Math.atan2(q[1] - p[1], q[0] - p[0]); c.gpsTick(.1); if (c.GPS.route !== r) { plans++; break; } const l = c.gpsLeft(); if (l > left + 12 && left > 25) { // within 25 m of the target the straight distance is shown, even if the route passes by on the other carriageway first
+      fail('distance went up', left, l, at, r.len); break; } left = l; said.add(c.gpsTurn().replace(/[\d.]+ (km|m)/, '#').replace(/ onto .*/, ' onto *')); }
+}
+console.log(`drove ${runs} routes with ${turns} turns: new routes while on course ${plans}, turn side differs from a wider look ${c.odd || 0}. Texts:`, [...said].join(' | '));
+// leave the route sideways, then on foot
+{ RM.veh = { yaw: 0, v: 10 }; RM.x = 0; RM.z = 0; c.gpsSet(3000, -3000, ''); const r = c.GPS.route, far = [r.pts[0][0] - 600, r.pts[0][1] + 500]; [RM.x, RM.z] = far; for (let i = 0; i < 40; i++) c.gpsTick(.1); if (c.GPS.route === r) fail('no new route after leaving it'); RM.veh = null; c.ROAM.fire('leave'); if (!c.GPS.route) fail('no route on foot'); c.gpsClear(); if (c.T() || c.gpsLeft() !== 0 || c.gpsTurn() !== '') fail('clear'); }
+{ let t0 = performance.now(); for (let i = 0; i < 2000; i++) c.gpsNearest((rnd() - .5) * 14000, (rnd() - .5) * 14000); console.log(`gpsNearest: ${((performance.now() - t0) / 2).toFixed(1)} µs each`); if (!c.gpsNearest(60000, 60000)) fail('far away'); }
+console.log(bad ? `${bad} problems` : 'all good'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,10 @@
+# only the files the game needs go into the container
+*
+!index.html
+!*.js
+!voice
+!voice/**
+!tools
+tools/*
+!tools/cloudrun
+!tools/cloudrun/**

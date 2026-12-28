@@ -1,0 +1,10 @@
+# only the files the game needs are uploaded to Google Cloud
+/*
+!/index.html
+!/*.js
+!/voice/
+!/tools/
+/tools/*
+!/tools/cloudrun/
+!/Dockerfile
+!/.dockerignore
