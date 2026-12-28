@@ -59,7 +59,7 @@ Map data (c) OpenStreetMap contributors, ODbL. Fan-made, not affiliated with UPM
 | `crowd.js`, `kurta.js`, `people.js` | People on the footpaths: seven kinds of men and women, coloured one by one. The mix, sizes and colours are in the table at the top of `crowd.js` |
 | `lucknow.js` | How each part of Lucknow looks: building fronts, shop boards, paving, kerbs, road wear, name and direction boards. Shop names are invented |
 | `plants.js` | Trees with real branches and leaf sprays, wind, blades of grass near the player, earth borders round lawns, leaves on hedges and potted bushes |
-| `jawa.js`, `street.js`, `vespa.js` | The three two-wheelers to choose from: Jawa, street bike, Vespa scooter, each in three levels of detail |
+| `jawa.js`, `street.js`, `vespa.js`, `cruiser.js` | The four two-wheelers to choose from: Jawa, street bike, Vespa scooter, cruiser, each in three levels of detail |
 | `tuktuk.js` | The auto-rickshaw model and its picture |
 | `skies.js` | Five photographed skies from Poly Haven (CC0, no credit needed): morning, afternoon, sunset, night, rain |
 | `streetpics.js` | Photo textures of tar, broken road, pavers, plaster and brick from Poly Haven (CC0, no credit needed), made small |

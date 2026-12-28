@@ -102,7 +102,7 @@ const JOBS = (() => {
   const flat = () => !RM.metro && Math.abs(RM.y || 0) < 3, dist = s => hyp(s.x - RM.x, s.z - RM.z);
   const halted = () => !RM.veh || Math.abs(RM.veh.v || 0) < .8, reach = () => !RM.veh ? 4 : RM.veh.kind === 'bus' ? 11 : 8;
   const here = s => flat() && dist(s) < reach() && halted();
-  const plain = k => typeof isBike === 'function' && isBike(k) ? 'bike' : k;                               // any two-wheeler will do
+  const plain = k => typeof isBike === 'function' && isBike(k) ? 'bike' : typeof VEHICLES !== 'undefined' && VEHICLES[k] && VEHICLES[k].pack ? 'car' : k;                               // any two-wheeler will do
   const kindOf = () => RM.veh ? plain(RM.veh.kind) : null, NAME = { hatch: 'car', car: 'car', auto: 'auto-rickshaw', bike: 'motorbike', erick: 'e-rickshaw', bus: 'bus' };
   const PACE = { hatch: 6, car: 6, auto: 6, bike: 6.5, erick: 3.8, bus: 5, foot: 1.7 };                // average speed in m/s that a time limit allows for
   let mine = [];

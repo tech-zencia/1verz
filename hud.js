@@ -63,6 +63,7 @@ body.street.keys #act{display:none!important}body.street #jobSay{bottom:170px}}
     street: { face: ['#191a1f', '#050506'], tick: '#ffffff', num: '#ffffff', acc: '#ff3b30', rim: '#ff3b30', font: FONT, w: 800, slant: 1, red: .78 },
     bike: { face: ['#f4ecd6', '#d9cba6'], tick: '#2a2118', num: '#2a2118', acc: '#b3261e', rim: '#c9c9cf', font: 'Georgia,"Times New Roman",serif', w: 700, lite: 1 },
     scooter: { face: ['#e9f3ec', '#b9d6c5'], tick: '#23403a', num: '#23403a', acc: '#e0501a', rim: '#f5f5f2', font: 'Georgia,"Times New Roman",serif', w: 700, lite: 1 },
+    cruiser: { face: ['#f1f1ee', '#cfd0d2'], tick: '#17181b', num: '#17181b', acc: '#b3261e', rim: '#e3e4e6', font: FONT, w: 700, lite: 1 },
     auto: { face: ['#1d241c', '#0b0f0a'], tick: '#f8c93e', num: '#f8c93e', acc: '#3fbf6a', rim: '#1f7a45', font: FONT, w: 800 },
   }; LOOK.hatch = LOOK.car; LOOK.bus = LOOK.car; LOOK.erick = LOOK.auto;
   const A0 = Math.PI * .75, SW = Math.PI * 1.5, faces = new Map(), GEARS = { scooter: 0, erick: 0, auto: [.3, .55, .8], bus: [.16, .3, .5, .75] }, G5 = [.2, .37, .57, .8];

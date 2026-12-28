@@ -12,7 +12,7 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
 
   /* painted things: number plates, destination boards. One small picture, with a white patch for everything else */
   const AT = {}, AW = 2048, AH = 256;
-  const ATLAS = canvas(AW, AH * 4, g => {
+  const ATLAS = canvas(AW, AH * 8, g => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, AW, AH); g.textAlign = 'center'; g.textBaseline = 'middle';
     const put = (id, x, y, w, h, bg, ink, t, px, edge) => { AT[id] = [(x + 1) / AW, 1 - (y + h - 1) / AH, (x + w - 1) / AW, 1 - (y + 1) / AH]; g.fillStyle = bg; g.fillRect(x, y, w, h); if (edge) { g.strokeStyle = ink; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, w - 10, h - 10); } g.fillStyle = ink; g.font = `800 ${px}px Mukta,"Nirmala UI",Arial,sans-serif`; t.split('|').forEach((s, i, a) => g.fillText(s, x + w / 2, y + h / 2 + (i - (a.length - 1) / 2) * px * .98 + px * .06, w - 18)); };
     put('hatch', 0, 0, 256, 60, '#f4f4ee', '#15171a', 'UP32 QK 4718', 40, 1); put('car', 256, 0, 256, 60, '#f4f4ee', '#15171a', 'UP32 QR 2096', 40, 1);
@@ -21,8 +21,8 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
     put('dest', 0, 124, 512, 64, '#17130e', '#ffab2e', '12  चारबाग़ – गोमती नगर', 42); put('city', 512, 124, 420, 64, '#efeee8', '#1d3f63', 'नगर बस सेवा', 48); put('cng', 512, 192, 150, 60, '#1f7a45', '#fff', 'CNG', 50); put('leh', 0, 192, 420, 60, '#efeee8', '#a32a22', 'मुस्कुराइए, आप लखनऊ में हैं', 34);
   });
 
-  /* the sheet is four times as tall as the part that u, v count over: below 0 comes the auto-rickshaw's picture */
-  ATLAS.repeat.set(1, .25); ATLAS.offset.set(0, .75); JAWA.draw(ATLAS, ATLAS.image.getContext('2d')); TUKTUK.draw(ATLAS, ATLAS.image.getContext('2d'));
+  /* the sheet is eight times as tall as the part that u, v count over: below 0 comes the auto-rickshaw's picture, below -3 the downloaded cars' */
+  ATLAS.repeat.set(1, .125); ATLAS.offset.set(0, .875); JAWA.draw(ATLAS, ATLAS.image.getContext('2d')); TUKTUK.draw(ATLAS, ATLAS.image.getContext('2d')); for (const Q of [ZAZ, COUPE, P911]) Q.draw(ATLAS, ATLAS.image.getContext('2d'));   /* the downloaded cars' pictures fill the lower half, rows 1024 to 2048 */
 
   /* ---------- mesh builder: quads with soft shading across shallow edges ---------- */
   class VB {
@@ -189,6 +189,11 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
   const vespaFork = b => b.box(-.235, .85, 0, .075, .012, .085, BLK, .005);
   const rider3 = stop => ({ ...rider(stop), hip: [-.19, .815, 0], lean: .14, hands: [[.355, .995, .29], [.355, .995, -.29]], feet: [[.2, .285, .13], stop ? [.06, 0, -.34] : [.2, .285, -.13]] });
 
+  /* the cruiser: cruiser.js has everything but the plate and the dial */
+  function cruiserBody(b) { b.box(-1.146, .5, 0, .012, .13, .195, BLK, .004); b.sign('bike', -1.163, .5, 0, .185, .12, 0, 1); }
+  const cruiserFork = b => b.box(-.47, .655, 0, .045, .012, .05, BLK, .005);
+  const rider4 = stop => ({ ...rider(stop), hip: [-.42, .69, 0], lean: .03, hands: [[.12, 1.13, .37], [.12, 1.13, -.37]], feet: [[.25, .27, .21], stop ? [.02, 0, -.38] : [.25, .27, -.21]] });
+
   /* ---------- e-rickshaw ---------- */
   function erickBody(b) {
     b.box(-.1, .36, 0, 2.05, .08, 1.0, STL, .015); b.box(-.1, .405, 0, 2.0, .02, .96, DARK, .005);
@@ -251,22 +256,35 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
     bike: { name: 'Jawa motorbike', hi: 'जावा मोटरसाइकिल', len: 1.98, wid: .82, h: 1.28, top: 95 * KM, seat: [-.33, .87, 0], cam: [4.2, 1.9], cols: ['#e76a32', '#b32a26', '#2c4f8a', '#1c1e22'], body: bikeBody, fork: bikeFork, man: [rider(false), rider(true)], front: [.68, 0], rear: [-.682, 0], r: .31, tw: .1, style: 'bike', rake: .536, lean: 1, acc: 6.4, bend: 1.6, brk: 8.6, rev: 2.2, lock: .55, lat: 8.6, grip: 10.5, slip: 3.4, ease: 8.5, roll: 0, dive: .006, coast: .7 },
     street: { name: 'Street bike', hi: 'स्ट्रीट बाइक', len: 2.07, wid: .82, h: 1.25, top: 125 * KM, seat: [-.29, .84, 0], cam: [4.3, 1.9], cols: ['#b8141a', '#1b4da6', '#e4e4df', '#17181b'], body: streetBody, fork: streetFork, man: [rider2(false), rider2(true)], front: [.732, 0], rear: [-.732, 0], r: .304, tw: .16, style: 'bike', rake: .425, lean: 1, acc: 7.6, bend: 1.6, brk: 9.4, rev: 2.2, lock: .5, lat: 9, grip: 11, slip: 3.5, ease: 8.8, roll: 0, dive: .006, coast: .7 },
     scooter: { name: 'Vespa scooter', hi: 'वेस्पा स्कूटर', len: 1.83, wid: .84, h: 1.25, top: 85 * KM, seat: [-.27, .8, 0], cam: [4.2, 1.9], cols: ['#5f9fd6', '#efe6cf', '#c23a30', '#2f8f7a'], body: vespaBody, fork: vespaFork, man: [rider3(false), rider3(true)], front: [.6705, 0], rear: [-.5924, 0], r: .2213, tw: .11, style: 'bike', rake: .3, lean: 1, acc: 4.4, bend: 1.7, brk: 7.4, rev: 2, lock: .62, lat: 7.6, grip: 9.4, slip: 3.2, ease: 9, roll: 0, dive: .006, coast: .8 },
+    cruiser: { name: 'Cruiser', hi: 'क्रूज़र बाइक', len: 2.3, wid: .96, h: 1.33, top: 130 * KM, seat: [-.42, .67, 0], cam: [4.5, 1.9], cols: ['#8c1414', '#17181b', '#1f3f7a', '#c8c9cc'], body: cruiserBody, fork: cruiserFork, man: [rider4(false), rider4(true)], front: [.8335, 0], rear: [-.82, 0], r: .319, tw: .14, style: 'bike', rake: .59, lean: 1, acc: 6, bend: 1.6, brk: 8.2, rev: 2, lock: .46, lat: 8, grip: 10, slip: 3.4, ease: 9, roll: 0, dive: .006, coast: .75 },
     erick: { name: 'E-rickshaw', hi: 'ई-रिक्शा', len: 2.6, wid: 1.14, h: 1.92, top: 28 * KM, seat: [.28, .84, 0], cam: [4.9, 2.2], cols: ['#2f79b5', '#c03a30', '#3f9a62', '#e0b133'], body: erickBody, fork: erickFork, man: [{ hip: [.28, .84, 0], lean: .03, shirt: '#d9d4c6', long: 1, legs: '#4b4f57', hands: [[.67, 1.09, .29], [.67, 1.09, -.29]], feet: [[.72, .42, .14], [.72, .42, -.14]], elbow: [-.3, -1, 0] }], front: [1.08, 0], rear: [-.82, .47], r: .24, tw: .075, style: 'small', rake: .3, acc: 1.9, bend: 2.4, brk: 4.6, rev: 2.5, lock: .8, lat: 3.6, grip: 5, slip: 2.2, ease: 8, roll: .02, dive: .01, coast: .6 },
     bus: { name: 'City bus', hi: 'सिटी बस', len: 10.2, wid: 2.5, h: 3.02, top: 65 * KM, seat: [3.85, 1.42, .62], cam: [12.5, 4.6], cols: ['#d8433a', '#2f86a0', '#4e9a58'], body: busBody, man: [{ hip: [3.87, 1.44, .62], lean: -.04, shirt: '#7d8a5a', long: 1, legs: '#5a5648', hands: [[4.25, 1.5, .84], [4.25, 1.5, .4]], feet: [[4.4, 1.0, .72], [4.38, 1.0, .5]] }], front: [3.0, 1.05], rear: [-2.75, 1.05], r: .48, tw: .28, style: 'bus', acc: 1.75, bend: 2, brk: 6, rev: 4, lock: .72, lat: 3.4, grip: 6.5, slip: 3, ease: 4.2, roll: .014, dive: .007, coast: .4 },
   };
+
+  /* ---------- downloaded cars (zaz.js, coupe.js, p911.js): the model brings body, glass, door and one wheel; plates and the driver are ours.
+     Seats, hands and feet are judged by eye. swing -1: the door is hinged at the back ---------- */
+  const plates = (xf, yf, xr, yr, w) => b => { b.sign('hatch', xf, yf, 0, w, w * .235, 0, -1); b.sign('hatch', xr, yr, 0, w, w * .235, 0, 1); };
+  const sits = (x, y, z, o) => Object.assign({ hip: [x, y, z], lean: -.12, shirt: '#a98f55', long: 1, legs: '#39414f', hands: [[x + .42, y + .3, z + .15], [x + .42, y + .3, z - .15]], feet: [[x + .7, y - .26, z + .1], [x + .7, y - .26, z - .08]], elbow: [-.2, -1, .4] }, o);
+  Object.assign(SPEC, {
+    zaz: { name: 'Vintage car', hi: 'पुरानी कार', len: 3.29, wid: 1.47, h: 1.5, top: 84 * KM, seat: [-.03, .5, .3], cam: [5.2, 2.2], cols: ['#b5652a', '#e8e2cf', '#7fa8c9', '#3f7a5a', '#8c1f22', '#d9d9d4'], pack: ZAZ, inside: 1, hinge: [-.32, .72], swing: -1, body: plates(1.522, .32, -1.78, .32, .34), man: [sits(-.03, .5, .3, { hands: [[.45, .8, .44], [.45, .8, .16]], feet: [[.72, .26, .38], [.72, .26, .22]] })], front: [1.01, .628], rear: [-1.01, .628], r: .254, tw: .143, style: 'alloy', acc: 3.3, bend: 1.6, brk: 7.6, rev: 6, lock: .62, lat: 6.6, grip: 8.4, slip: 2.6, ease: 8, roll: .012, dive: .008, coast: .8 },
+    coupe: { name: 'Sports coupé', hi: 'स्पोर्ट्स कार', len: 4.31, wid: 1.84, h: 1.33, top: 186 * KM, seat: [-.3, .36, .37], cam: [6, 2.1], cols: ['#e9e9e4', '#b3262a', '#1f3f7a', '#e0a21a', '#2b2d31', '#5f7f8d'], pack: COUPE, body: plates(2.165, .3, -2.0, .71, .46), man: [sits(-.3, .36, .37)], front: [1.26, .76], rear: [-1.26, .76], r: .317, tw: .25, style: 'alloy', acc: 7.4, bend: 1.9, brk: 10.8, rev: 9, lock: .56, lat: 9.4, grip: 12.4, slip: 2.4, ease: 8, roll: .0055, dive: .004, coast: .6 },
+    p911: { name: 'Porsche 911', hi: 'पोर्श 911', len: 4.38, wid: 1.86, h: 1.26, top: 228 * KM, seat: [-.22, .36, .36], cam: [6, 2.1], cols: ['#c9ccd0', '#b3262a', '#e0a21a', '#1c1e22', '#f1f1ec', '#2f5d8a'], pack: P911, inside: 1, body: plates(2.19, .385, -2.145, .47, .46), man: [sits(-.22, .36, .36)], front: [1.22, .736], rear: [-1.22, .736], r: .328, tw: .28, style: 'alloy', acc: 8.8, bend: 2, brk: 11.6, rev: 9, lock: .54, lat: 10.2, grip: 13.4, slip: 2.4, ease: 8.4, roll: .0045, dive: .0035, coast: .6 },
+  });
+  const packCar = (kind, l) => { const k = kind + l; if (DONE[k]) return DONE[k]; const s = SPEC[kind], Q = s.pack, w = Q.geo(l, 'wheel'), wl = w.clone().rotateY(PI), z = s.rear[1], d = Q.geo(l, 'door'); return DONE[k] = { tint: {}, body: JAWA.add(Q.geo(l, 'body'), geoOf(s.body).geo()), glass: Q.geo(l, 'glass'), door: d, pane: d && Q.geo(l, 'dglass'), hinge: s.hinge, man: s.man.map(o => geoOf(b => person(b, o)).geo()), front: [w, wl], rear: JAWA.add(w.clone().translate(0, 0, z), wl.clone().translate(0, 0, -z)) }; };
 
   /* ---------- building: shapes are made once per kind, colours once per colour ---------- */
   const DONE = {}, geoOf = f => { const b = new VB(); f(b); return b; };
   function shapes(kind, level) {
     if (isBike(kind)) return twoWheel(kind, level || 0);
     if (kind === 'auto') return tuk(level || 0);
+    if (SPEC[kind].pack) return packCar(kind, level || 0);
     if (DONE[kind]) return DONE[kind]; const s = SPEC[kind], b = geoOf(s.body), [fx, fz] = s.front, [rx, rz] = s.rear, W = l => geoOf(q => l.forEach(([z, d]) => wheel(q, z, d, s.r, s.tw, s.style))).geo();
     return DONE[kind] = { tint: {}, door: b.door && b.door.geo(), pane: b.door && b.door.geo('glass'), hinge: b.door && b.door.at, body: b.geo(), glass: b.geo('glass'), fork: s.fork && geoOf(s.fork).geo(), man: s.man.map(o => geoOf(b => person(b, o)).geo()), front: fz ? [W([[0, 1]]), W([[0, -1]])] : [W([[0, 1]])], rear: rz ? W(kind === 'bus' ? [[rz, 1], [-rz, -1], [rz - .3, 1], [.3 - rz, -1]] : [[rz, 1], [-rz, -1]]) : W([[0, 1]]) };
   }
   /* the auto-rickshaw: its own body, our round wheels */
   const tuk = l => { const k = 'auto' + l; if (DONE[k]) return DONE[k]; const s = SPEC.auto, W = L => geoOf(q => L.forEach(([z, d]) => wheel(q, z, d, s.r, s.tw, s.style))).geo(), z = s.rear[1]; return DONE[k] = { tint: {}, body: JAWA.add(TUKTUK.geo(l, 'body'), geoOf(s.body).geo()), glass: TUKTUK.geo(0, 'glass'), fork: JAWA.add(TUKTUK.geo(l, 'fork'), geoOf(s.fork).geo()), man: s.man.map(o => geoOf(b => person(b, o)).geo()), front: [W([[0, 1]])], rear: W([[z, 1], [-z, -1]]) }; };
   /* the motorbike at one of three levels of detail; `bare` is the fork without mirrors and dial */
-  const twoWheel = (kind, l) => { const k = kind + l; if (DONE[k]) return DONE[k]; const s = SPEC[kind], Q = { bike: JAWA, street: NAKED, scooter: VESPA }[kind], x = geoOf(s.body).geo(), y = geoOf(s.fork).geo(), f = Q.geo(l, 'fork'); return DONE[k] = { tint: {}, body: JAWA.add(Q.geo(l, 'body'), x), fork: JAWA.add(kind === 'scooter' ? JAWA.add(f, Q.geo(l, 'mir')) : f, y), bare: f, man: s.man.map(o => geoOf(b => person(b, o)).geo()), front: [Q.geo(l, 'front')], rear: Q.geo(l, 'rear') }; };
+  const twoWheel = (kind, l) => { const k = kind + l; if (DONE[k]) return DONE[k]; const s = SPEC[kind], Q = { bike: JAWA, street: NAKED, scooter: VESPA, cruiser: CRUISER }[kind], x = geoOf(s.body).geo(), y = geoOf(s.fork).geo(), f = Q.geo(l, 'fork'); return DONE[k] = { tint: {}, body: JAWA.add(Q.geo(l, 'body'), x), fork: JAWA.add(kind === 'scooter' || kind === 'cruiser' ? JAWA.add(f, Q.geo(l, 'mir')) : f, y), bare: f, man: s.man.map(o => geoOf(b => person(b, o)).geo()), front: [Q.geo(l, 'front')], rear: Q.geo(l, 'rear') }; };
   const tinted = (D2, part, c) => { const id = part + c; if (D2.tint[id]) return D2.tint[id]; const g = D2[part], n = new T3.BufferGeometry(), a = g.attributes.color.array.slice(), k = col(c); g.userData.paint.forEach((p, i) => { if (p) for (let q = 0; q < 3; q++) a[i * 3 + q] = k[q]; }); for (const q in g.attributes) n.setAttribute(q, g.attributes[q]); n.setAttribute('color', new T3.BufferAttribute(a, 3)); n.setIndex(g.index); n.boundingSphere = g.boundingSphere; return D2.tint[id] = n; };
   function build(kind, colour) {
     const s = SPEC[kind], q = shapes(kind), c = s.fixed || colour == null ? s.cols[0] : '#' + new T3.Color(colour).getHexString(), g = new T3.Group(), lean = new T3.Group(), body = new T3.Group(), P = { s, lean, body, turn: [], spin: 0 }, mesh = (geo, to, cast = 1, mat = BODY) => { const m = new T3.Mesh(geo, mat); m.castShadow = !!cast; m.receiveShadow = !!cast; to.add(m); return m; };
@@ -320,6 +338,7 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
     const D3 = P.dist || 0, sp = min(abs(v), 14), k = (veh.dirt ? .0011 : .00016) * sp; (s.lean ? P.lean : P.body).rotation.x = (P.roll || (s.lean && !veh.driver ? -.16 : 0)) + k * sin(D3 * 1.7) * .8; P.body.rotation.z = (P.dip || 0) + k * sin(D3 * 1.1 + 1) * .5; P.body.position.y = k * sin(D3 * 2.3) * 1.3;
     for (const [p, w] of P.turn) { p.quaternion.setFromAxisAngle(P.axis, -st); w.rotation.z = P.spin % (2 * PI); } P.back.rotation.z = (P.rear || 0) % (2 * PI);
     const own = veh.driver && !(typeof SANJAY !== 'undefined' && RM.veh === veh) && !(typeof RM !== 'undefined' && RM.first && RM.veh === veh), foot = P.man.length > 1 && abs(v) < .6 ? 1 : 0; P.man.forEach((m, i) => m.visible = !!own && i === foot);   // hidden when looking out of the driver's eyes
+    if (s.inside && P.glass) { const out = !(typeof RM !== 'undefined' && RM.first && RM.veh === veh); P.glass.visible = out; if (P.leaf) P.leaf.parent.children[1].visible = out; }   /* from the driver's seat the tinted panes would only darken the view */
     const on = !!veh.driver, dark = on && SKY.night > .2; P.shade.visible = !sun.castShadow; P.pool.visible = dark; if (P.lamps) P.own.userData.dusk.value = dark ? .07 * SKY.night : 0; if (P.lamps) P.lamps.value.set(dark ? 3.2 : 0, (dark ? .4 : 0) + (on && veh.braking ? 4.5 : 0), on && v < -.1 ? 2 : 0, dark ? 1.3 : on ? .5 : 0);
   }
   /* a driven vehicle gets its own copy of the body material, because its lamps are its own; parked ones share */
@@ -339,9 +358,13 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
     auto: { lo: 14, hi: 58, ring: [150, 420], dec: 62, grit: .32, cut: [800, 2300], vol: .36, gears: [.3, .55, .8, 1.05] },
     bike: { lo: 15, hi: 92, ring: [120, 330], dec: 55, grit: .2, cut: [600, 2600], vol: .36, gears: [.22, .4, .6, .82, 1.05] },
     scooter: { lo: 19, hi: 96, ring: [170, 460], dec: 78, grit: .16, cut: [620, 2300], vol: .3, gears: [.45, 1.05] },
+    cruiser: { lo: 16, hi: 112, ring: [110, 300], dec: 70, grit: .22, cut: [500, 2200], vol: .4, gears: [.22, .38, .56, .78, 1.05] },
     street: { lo: 24, hi: 168, ring: [150, 420], dec: 80, grit: .13, cut: [650, 3400], vol: .34, gears: [.2, .34, .5, .67, .85, 1.05] },
     bus: { lo: 21, hi: 78, ring: [62, 148], dec: 45, grit: .36, cut: [420, 1300], vol: .46, gears: [.16, .3, .5, .75, 1.05] },
     erick: { hum: 1, lo: 40, hi: 330, vol: .085 },
+    zaz: { lo: 19, hi: 96, ring: [118, 300], dec: 70, grit: .22, cut: [420, 1500], vol: .34, gears: [.25, .48, .75, 1.05] },
+    coupe: { lo: 27, hi: 176, ring: [92, 228], dec: 78, grit: .1, cut: [330, 2000], vol: .36, gears: [.16, .28, .42, .58, .78, 1.05] },
+    p911: { lo: 26, hi: 186, ring: [84, 250], dec: 74, grit: .12, cut: [300, 2300], vol: .38, gears: [.14, .25, .38, .53, .7, .86, 1.05] },
   };
   const E = {}, BUFS = {};
   function strokes(c, k) {                             // sixteen strokes, none quite like the next
@@ -369,7 +392,7 @@ const { VEHICLES, driveVehicle, poseVehicle, setDriver, vehicleSound, vehicleHor
     }
     set(E.wg.gain, min(.3, sp * s.top / 30 * .22 * (veh.dirt ? 2 : 1))); set(E.wf.frequency, (veh.dirt ? 260 : 380) + sp * s.top * 22); const sk = clamp((abs(veh.slide || 0) - .8) / 5, 0, 1); set(E.sg.gain, veh.dirt ? 0 : sk * .5, .04);
   }
-  const HORN = { hatch: [[415, 523], .42, 'square', 1900], car: [[349, 440], .5, 'sawtooth', 1700], auto: [[560, 590], .24, 'square', 1500], bike: [[466], .3, 'square', 2100], street: [[494, 587], .3, 'square', 2300], scooter: [[523], .24, 'square', 1900], erick: [[880, 1108], .16, 'triangle', 3200, 2], bus: [[233, 294, 349], .8, 'sawtooth', 1300] };
+  const HORN = { hatch: [[415, 523], .42, 'square', 1900], car: [[349, 440], .5, 'sawtooth', 1700], auto: [[560, 590], .24, 'square', 1500], bike: [[466], .3, 'square', 2100], street: [[494, 587], .3, 'square', 2300], scooter: [[523], .24, 'square', 1900], cruiser: [[392, 494], .34, 'square', 1800], erick: [[880, 1108], .16, 'triangle', 3200, 2], bus: [[233, 294, 349], .8, 'sawtooth', 1300], zaz: [[392, 494], .4, 'square', 1500], coupe: [[415, 523], .42, 'sawtooth', 2000], p911: [[370, 466], .45, 'sawtooth', 2100] };
   let hornT = 0, hornC = null;
   function vehicleHorn(veh) {
     if (!veh || !S.c || !S.m) return; const c = S.c, t = c.currentTime, [F, d, type, cut, rep = 1] = HORN[veh.kind] || HORN.hatch; if (hornC === c && t < hornT) return; hornC = c; hornT = t + d * rep + .06 * (rep - 1) + .03;

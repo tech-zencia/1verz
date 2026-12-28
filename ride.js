@@ -2,15 +2,35 @@
    (anim-ride.js); everything else is stepped into by moving the hips and placing hands and feet. hero.js does the bending. */
 'use strict';
 if (typeof SANJAY !== 'undefined') RIDE = (SND => {
-  const R = HERO.rig, U = new T3.Vector3(0, 1, 0), vec = (x, y, z) => new T3.Vector3(x, y, z), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, off = { x: 0, z: 0 }, parts = v => v.g.userData.parts, BAR = { auto: 1, bike: 1, street: 1, scooter: 1, erick: 1 };
+  const R = HERO.rig, U = new T3.Vector3(0, 1, 0), vec = (x, y, z) => new T3.Vector3(x, y, z), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, off = { x: 0, z: 0 }, parts = v => v.g.userData.parts, BAR = { auto: 1, bike: 1, street: 1, scooter: 1, cruiser: 1, erick: 1 };
   /* hips up or down from the drawn driver's, forward lean, and how the head makes up for it */
-  const FIT = { hatch: [-.06, -.1], car: [-.08, -.12], auto: [.04, .16], erick: [.03, .14], bike: [.02, .42], street: [.02, .46], scooter: [.02, .26], bus: [.03, .05] };
+  const FIT = { hatch: [-.06, -.1], car: [-.08, -.12], auto: [.04, .16], erick: [.03, .14], bike: [.02, .42], street: [.02, .46], scooter: [.02, .26], cruiser: [.02, .46], bus: [.03, .05], zaz: [-.04, -.08], coupe: [-.04, -.2], p911: [-.04, -.2] };
   let S = null, footUp = 0; const me = { on: false, out: null, soft: 0 };
-  const isCar = k => k === 'hatch' || k === 'car';
+  const isCar = k => k === 'hatch' || k === 'car' || k === 'zaz' || k === 'coupe' || k === 'p911';
   me.at = k => isCar(k) ? V.spec(k).man[0].hip[0] - .5 : V.spec(k).man[0].hip[0];
   me.later = () => !!S && (S.ph === 'in' || S.ph === 'quick') && (S.quit = true);                        // asked to get out while still climbing in: sit first, then get out
   me.busy = () => !!S && S.ph !== 'seat';
-  const hold = (b, el) => { if (el.parent !== b) b.add(el); }, hat = v => { const on = isBike(v); if (on && !R.helmet) { const g = new T3.Group(), m = new T3.MeshStandardMaterial({ color: 0xb3261f, roughness: .25, side: T3.DoubleSide }), a = new T3.Mesh(new T3.SphereGeometry(.137, 22, 14, 0, 6.2832, 0, 1.5).scale(.94, 1.06, 1.12), m), b = new T3.Mesh(new T3.SphereGeometry(.137, 22, 8, 2.5, 4.42, 1.45, .75).scale(.94, 1.06, 1.12), m); a.castShadow = true; g.add(a, b); g.position.set(0, .115, .035); R.helmet = g; R.bones()[R.IX('Head')].add(g); } if (R.helmet) R.helmet.visible = on; HERO.g.traverse(o => { if (o.isSkinnedMesh && o.userData.hair) o.visible = !on; }); };
+  /* the rider's helmet: a modern full-face one. Forward is +z and up is +y, in the head bone's space; sizes are in metres.
+     Every curved piece is a slice of one ball pushed through shape(), so the visor and stripes follow the shell exactly. */
+  const mkHelmet = () => {
+    const g = new T3.Group(), R0 = .139, HP = Math.PI / 2, st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); },
+      shape = (geo, grow) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / R0, y = p.getY(i) / R0, z = p.getZ(i) / R0, low = st(-.15, -.75, y), chin = st(-.3, -.62, y);
+        p.setXYZ(i, x * .9 * (1 - .2 * low) * R0 * grow, (y > 0 ? y * 1.06 : y * 1.02) * R0 * grow, (z > 0 ? z * 1.12 + z * chin * .24 : z * 1.3 * (1 - .2 * low)) * R0 * grow); } geo.computeVertexNormals(); return geo; },
+      eye = (w, t0, t1, n) => { const geo = new T3.SphereGeometry(R0, n, 10, HP - w, w * 2, t0, t1 - t0), p = geo.attributes.position, tc = (t0 + t1) / 2 + .04; for (let i = 0; i < p.count; i++) { const th = Math.acos(p.getY(i) / R0), ph = Math.atan2(p.getZ(i), -p.getX(i)), u = Math.abs(ph - HP) / w, t = tc + (th - tc) * (1 - .62 * u * u * u) + .1 * u * u; p.setXYZ(i, -R0 * Math.cos(ph) * Math.sin(t), R0 * Math.cos(t), R0 * Math.sin(ph) * Math.sin(t)); } return geo; },   /* an eye-opening shape: a slice that narrows and sweeps back and down to a point at each side */
+      mat = (color, roughness, metalness) => new T3.MeshStandardMaterial({ color, roughness, metalness, side: T3.DoubleSide }),
+      paint = mat(0x23262b, .36, .3), dark = mat(0x08090b, .7, .1), glass = mat(0x1c3c66, .07, .75), red = mat(0xd9281e, .3, .2), white = mat(0xe9ecef, .3, .1),
+      band = (t0, t1, m, grow) => new T3.Mesh(shape(new T3.SphereGeometry(R0, 44, 3, -2.25, 3.2, t0, t1 - t0).rotateZ(-HP), grow), m),   /* a stripe from the brow over the top to the back, at one distance from the middle */
+      box = (w, h, d, m, x, y, z, tilt) => { const o = new T3.Mesh(new T3.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = tilt || 0; return o; },
+      shell = new T3.Mesh(shape(new T3.SphereGeometry(R0, 48, 30, 0, 6.2832, 0, 2.42), 1), paint),
+      visor = new T3.Mesh(shape(eye(1.5, 1.2, 1.9, 36), 1.016), glass),
+      rim = new T3.Mesh(shape(eye(1.58, 1.14, 1.97, 36), 1.007), dark),   /* the dark seal around the eye opening, showing as a thin line round the visor */
+      roll = new T3.Mesh(new T3.TorusGeometry(.079, .013, 8, 30).rotateX(HP).scale(.8, 1, 1.36), dark);
+    roll.position.set(0, -.108, .012); shell.castShadow = true;
+    g.add(shell, rim, visor, roll, band(1.24, 1.42, red, 1.004), band(1.16, 1.2, white, 1.004), band(Math.PI - 1.2, Math.PI - 1.16, white, 1.004));
+    for (const s of [-1, 1]) { const piv = new T3.Mesh(new T3.CylinderGeometry(.021, .021, .012, 18).rotateZ(HP), dark); piv.position.set(s * .119, -.03, -.03); g.add(piv, box(.02, .006, .03, dark, s * .032, .125, .09, .62)); }   /* visor hinges and the two brow vents */
+    g.add(box(.085, .006, .05, paint, 0, .1, -.15, -.72), box(.046, .011, .01, dark, 0, -.072, .158, -.25));   /* the tail spoiler and the chin vent */
+    return g; };
+  const hold = (b, el) => { if (el.parent !== b) b.add(el); }, hat = v => { const on = isBike(v); if (on && !R.helmet) { const g = mkHelmet(); g.position.set(0, .074, .03); R.helmet = g; R.bones()[R.IX('Head')].add(g); } if (R.helmet) R.helmet.visible = on; HERO.g.traverse(o => { if (o.isSkinnedMesh && o.userData.hair) o.visible = !on; }); };
 
   /* hands on the wheel or bars, feet on the pedals or pegs */
   function grips(v) {
@@ -67,7 +87,7 @@ if (typeof SANJAY !== 'undefined') RIDE = (SND => {
   const thud = v => { SND.note(95, 0, .07, .22, 'square'); SND.note(58, .01, .1, .3, 'triangle'); };
 
   me.frame = dt => {
-    me.soft = Math.max(0, me.soft - dt); for (const v of RM.cars) { const P = parts(v); if (P && P.door && (P.want || P.open)) { const a = P.open || 0, w = P.want || 0; P.open = a < w ? Math.min(w, a + dt * 3.4) : Math.max(w, a - dt * 4); if (a > 0 && P.open === 0) thud(v); P.door.rotation.y = P.open; } }
+    me.soft = Math.max(0, me.soft - dt); for (const v of RM.cars) { const P = parts(v); if (P && P.door && (P.want || P.open)) { const a = P.open || 0, w = P.want || 0; P.open = a < w ? Math.min(w, a + dt * 3.4) : Math.max(w, a - dt * 4); if (a > 0 && P.open === 0) thud(v); P.door.rotation.y = P.open * (P.s.swing || 1); } }
     if (me.on && S && S.ph !== 'out' && S.v !== RM.veh) { detach(); S = null; } if (!S) { if (RM.veh) sit(RM.veh); else { if (HERO.g.parent !== surface) detach(); return false; } } const v = S.v, P = parts(v); S.t += dt; if (S.ph === 'seat' && S.quit) { S.quit = false; seated(v, dt); leaveVehicle(); return true; }
     if (S.ph === 'walk') {
       let d = S.sp * dt; while (d > 0 && S.path.length) { const [x, z] = S.path[0], l = Math.hypot(x - S.x, z - S.z); if (l <= d) { S.x = x; S.z = z; d -= l; S.path.shift(); } else { S.x += (x - S.x) / l * d; S.z += (z - S.z) / l * d; const a = Math.atan2(z - S.z, x - S.x) + v.yaw; let k = ((a - S.face + Math.PI) % 6.28319 + 6.28319) % 6.28319 - Math.PI; S.face += k * (1 - Math.exp(-dt * 13)); d = 0; } }

@@ -1,7 +1,7 @@
 /* The second motorbike: "Three Cylinder Naked Street Bike" by Jamie Hamel-Smith, CC BY 4.0, https://sketchfab.com/3d-models/three-cylinder-naked-street-bike-0897a975845647919728095d117a6255
    Changed for this game: split into frame, fork and wheels, turned round, slimmed to three levels of detail. NAKED.geo(level, part) works like JAWA.geo in jawa.js. */
 'use strict';
-const isBike = k => k === 'bike' || k === 'street' || k === 'scooter';
+const isBike = k => k === 'bike' || k === 'street' || k === 'scooter' || k === 'cruiser';
 /* turns a packed model into geo(level, part): level 0 full, 2 far; positions are stored as whole numbers, K to the metre; the picture, if any, is at 1024, 256 on the sheet of vehicles.js */
 const packed = (PARTS, MATS, K, BIN) => {
   let raw = null; const done = {}, data = () => { if (!raw) { const s = atob(BIN); raw = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) raw[i] = s.charCodeAt(i); } return raw.buffer; };

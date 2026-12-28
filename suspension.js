@@ -4,7 +4,7 @@
 'use strict';
 const SUSP = (SOUND => {
   /* k spring (1/s2 for each unit of body mass), c damper (1/s), up most travel up and down in m, cg height of the centre of mass, ir and ip how hard it is to roll and pitch (gyration radius squared) */
-  const W2 = f => (f * 6.2832) ** 2, S = { hatch: { f: 1.55, z: .34, cg: .52, up: .085, ir: .32, ip: 1.45 }, car: { f: 1.35, z: .32, cg: .52, up: .095, ir: .36, ip: 1.9 }, auto: { f: 1.95, z: .24, cg: .62, up: .07, ir: .2, ip: .62 }, bike: { f: 1.9, z: .36, cg: .6, up: .1, ir: 1, ip: .5 }, scooter: { f: 1.9, z: .34, cg: .55, up: .1, ir: 1, ip: .5 }, street: { f: 2.1, z: .4, cg: .6, up: .1, ir: 1, ip: .5 }, erick: { f: 1.9, z: .2, cg: .66, up: .06, ir: .2, ip: .62 }, bus: { f: 1.15, z: .3, cg: 1.15, up: .12, ir: 1.1, ip: 7.5 } };
+  const W2 = f => (f * 6.2832) ** 2, S = { hatch: { f: 1.55, z: .34, cg: .52, up: .085, ir: .32, ip: 1.45 }, car: { f: 1.35, z: .32, cg: .52, up: .095, ir: .36, ip: 1.9 }, auto: { f: 1.95, z: .24, cg: .62, up: .07, ir: .2, ip: .62 }, bike: { f: 1.9, z: .36, cg: .6, up: .1, ir: 1, ip: .5 }, scooter: { f: 1.9, z: .34, cg: .55, up: .1, ir: 1, ip: .5 }, cruiser: { f: 1.8, z: .36, cg: .52, up: .1, ir: 1, ip: .5 }, street: { f: 2.1, z: .4, cg: .6, up: .1, ir: 1, ip: .5 }, erick: { f: 1.9, z: .2, cg: .66, up: .06, ir: .2, ip: .62 }, bus: { f: 1.15, z: .3, cg: 1.15, up: .12, ir: 1.1, ip: 7.5 }, zaz: { f: 1.6, z: .3, cg: .5, up: .08, ir: .26, ip: 1.1 }, coupe: { f: 1.9, z: .4, cg: .44, up: .06, ir: .4, ip: 1.8 }, p911: { f: 2, z: .42, cg: .44, up: .055, ir: .4, ip: 1.9 } };
   for (const k in S) { const s = S[k]; s.k = W2(s.f); s.c = 2 * s.z * s.f * 6.2832; }
 
   /* ---------- speed breakers: painted humps across streets, away from junctions, never on flyovers ---------- */
