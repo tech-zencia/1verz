@@ -50,9 +50,9 @@ const col = h => { const c = new T3.Color(h); return [c.r, c.g, c.b]; };
 class B {
   constructor() { this.p = []; this.c = []; this.u = []; this.i = []; this.nm = []; }
   quad(a, b, c, d, k, uv, nm) {
-    const n = this.p.length / 3; if (nm) this.nm.push([n, nm]); for (const v of [a, b, c, d]) this.p.push(v[0], v[1], v[2]);
-    for (let q = 0; q < 4; q++) this.c.push(k[0], k[1], k[2]);
-    if (uv) this.u.push(...uv); else this.u.push(0, 0, 0, 0, 0, 0, 0, 0);
+    const p = this.p, n = p.length / 3, r = k[0], g = k[1], l = k[2]; if (nm) this.nm.push([n, nm]);   /* written out flat: this runs for every wall in the city */
+    p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); this.c.push(r, g, l, r, g, l, r, g, l, r, g, l);
+    if (!uv) this.u.push(0, 0, 0, 0, 0, 0, 0, 0); else if (uv.length === 8) this.u.push(uv[0], uv[1], uv[2], uv[3], uv[4], uv[5], uv[6], uv[7]); else this.u.push(...uv);
     this.i.push(n, n + 1, n + 2, n, n + 2, n + 3);
   }
   tri(a, b, c, k) { this.quad(a, b, c, c, k); }
@@ -176,7 +176,7 @@ function portalWall(b, s, t, n0, n1, h0, h1, k) {
   for (const [n, h] of [[n0, h0], [n1, h0], [n1, h1], [n0, h1]]) { let bi = 0, bd = 1e9; for (let i = 0; i < N; i++) { const e = E(i), q = E(i + 1); if (Math.abs(e[0] - q[0]) > .01 && Math.abs(e[1] - q[1]) > .01) { const d = Math.hypot((e[0] + q[0]) / 2 - n, (e[1] + q[1]) / 2 - h); if (d < bd) { bd = d; bi = i; } } } if (bd < 2) b.tri(P(...E(bi)), P(...E(bi + 1)), P(n, h), k); }
 }
 /* one pillar stands ten metres short of its place, clear of the Polytechnic flyover */
-const pierS = s => s === 21756 ? 21746 : s;
+const pierS = s => typeof MEDIAN !== 'undefined' && MEDIAN.piers.has(s) ? MEDIAN.piers.get(s) : s === 21756 ? 21746 : s;   /* median.js slides pillars out of crossings */
 function buildTrack() {
   for (let c = 0; c < LEN; c += 300) {
     const e = Math.min(LEN, c + 300), mid = (c + e) / 2, G = under(mid) ? deep : surface, b = new B(), l = new B(), w = new B(), bo = new B();

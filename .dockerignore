@@ -4,7 +4,5 @@
 !*.js
 !voice
 !voice/**
-!tools
-tools/*
-!tools/cloudrun
-!tools/cloudrun/**
+# the owner's own avatar stays on the owner's computer
+me.js

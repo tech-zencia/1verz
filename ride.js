@@ -4,9 +4,9 @@
 if (typeof SANJAY !== 'undefined') RIDE = (SND => {
   const R = HERO.rig, U = new T3.Vector3(0, 1, 0), vec = (x, y, z) => new T3.Vector3(x, y, z), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, off = { x: 0, z: 0 }, parts = v => v.g.userData.parts, BAR = { auto: 1, bike: 1, street: 1, scooter: 1, cruiser: 1, erick: 1 };
   /* hips up or down from the drawn driver's, forward lean, and how the head makes up for it */
-  const FIT = { hatch: [-.06, -.1], car: [-.08, -.12], auto: [.04, .16], erick: [.03, .14], bike: [.02, .42], street: [.02, .46], scooter: [.02, .26], cruiser: [.02, .46], bus: [.03, .05], zaz: [-.04, -.08], coupe: [-.04, -.2], p911: [-.04, -.2] };
+  const FIT = { hatch: [-.06, -.1], car: [-.08, -.12], auto: [.04, .16], erick: [.03, .14], bike: [.02, .42], street: [.02, .46], scooter: [.02, .26], cruiser: [.02, .46], bus: [.03, .05], lowbus: [.03, .05], coach: [.03, .05], zaz: [-.04, -.08], coupe: [-.04, -.2] };
   let S = null, footUp = 0; const me = { on: false, out: null, soft: 0 };
-  const isCar = k => k === 'hatch' || k === 'car' || k === 'zaz' || k === 'coupe' || k === 'p911';
+  const isCar = k => k === 'hatch' || k === 'car' || k === 'zaz' || k === 'coupe';
   me.at = k => isCar(k) ? V.spec(k).man[0].hip[0] - .5 : V.spec(k).man[0].hip[0];
   me.later = () => !!S && (S.ph === 'in' || S.ph === 'quick') && (S.quit = true);                        // asked to get out while still climbing in: sit first, then get out
   me.busy = () => !!S && S.ph !== 'seat';
@@ -30,7 +30,7 @@ if (typeof SANJAY !== 'undefined') RIDE = (SND => {
     for (const s of [-1, 1]) { const piv = new T3.Mesh(new T3.CylinderGeometry(.021, .021, .012, 18).rotateZ(HP), dark); piv.position.set(s * .119, -.03, -.03); g.add(piv, box(.02, .006, .03, dark, s * .032, .125, .09, .62)); }   /* visor hinges and the two brow vents */
     g.add(box(.085, .006, .05, paint, 0, .1, -.15, -.72), box(.046, .011, .01, dark, 0, -.072, .158, -.25));   /* the tail spoiler and the chin vent */
     return g; };
-  const hold = (b, el) => { if (el.parent !== b) b.add(el); }, hat = v => { const on = isBike(v); if (on && !R.helmet) { const g = mkHelmet(); g.position.set(0, .074, .03); R.helmet = g; R.bones()[R.IX('Head')].add(g); } if (R.helmet) R.helmet.visible = on; HERO.g.traverse(o => { if (o.isSkinnedMesh && o.userData.hair) o.visible = !on; }); };
+  const hold = (b, el) => { if (el.parent !== b) b.add(el); }, hat = v => { const on = isBike(v) && !(typeof CHARS !== 'undefined' && CHARS.mine !== 'me' && (CHARS.get(CHARS.mine) || {}).bare);   /* bare: a character whose head no helmet fits */ if (on && !R.helmet) { const g = mkHelmet(); g.position.set(0, .074, .03); R.helmet = g; R.bones()[R.IX('Head')].add(g); } if (R.helmet) R.helmet.visible = on; HERO.g.traverse(o => { if (o.isSkinnedMesh && o.userData.hair) o.visible = !on; }); };
 
   /* hands on the wheel or bars, feet on the pedals or pegs */
   function grips(v) {
@@ -57,7 +57,7 @@ if (typeof SANJAY !== 'undefined') RIDE = (SND => {
 
   /* everything else: u = 0 standing beside it, u = 1 seated */
   function climb(v, u, out) {
-    const P = parts(v), m = P.s.man[0], g = S.side, b = R.bones(), bike = isBike(v.kind), bus = v.kind === 'bus'; footUp = P.s.man[1] ? 1 : 0; seated(v, 0); const E = R.save();
+    const P = parts(v), m = P.s.man[0], g = S.side, b = R.bones(), bike = isBike(v.kind), bus = isBus(v.kind); footUp = P.s.man[1] ? 1 : 0; seated(v, 0); const E = R.save();
     const p = R.clip('idle', RM.t % 3); p.x += -S.oz; p.z += S.ox; p.y += S.gy; b[0].quaternion.premultiply(new T3.Quaternion().setFromAxisAngle(U, out ? 0 : g * 1.35)); R.fk(); const F = [R.Wp[R.IX('RightFoot')].clone(), R.Wp[R.IX('LeftFoot')].clone()], A = p.clone(), e = sm(.12, .95, u);
     R.load(E, e); p.copy(A); const ey = bus ? sm(.1, .7, u) : sm(.45, 1, u), ez = sm(bus ? .3 : .2, .95, u); p.x = lerp(A.x, E.p.x, ez); p.z = lerp(A.z, E.p.z, ez); p.y = lerp(A.y, E.p.y, ey) + Math.sin(Math.PI * clamp(u, 0, 1)) * (bike ? .1 : .03);
     const lead = g > 0 ? 1 : 0; for (const i of [lead, 1 - lead]) { const L = i === lead, w = L ? sm(.08, .56, u) : sm(.5, .95, u), t = F[i].clone().lerp(ankle(v, i), w), h = Math.sin(Math.PI * w); t.y += h * (bike && L ? .62 : .22); if (bike && L) t.z -= h * .62; R.leg(!i, t, vec(i ? .35 : -.35, .6, 1), 1); }
@@ -74,7 +74,7 @@ if (typeof SANJAY !== 'undefined') RIDE = (SND => {
   me.enter = v => {
     if (S && S.ph === 'out') finish(); const s = V.spec(v.kind), m = s.man[0], hw = s.wid / 2 + .45, hl = s.len / 2 + .4, [lx, lz] = local(v, HERO.g.position.x, HERO.g.position.z); off.x = HERO.g.position.x - v.x; off.z = HERO.g.position.z - v.z; me.soft = 2.2;
     if (RM.first || HERO.g.parent !== surface || Math.hypot(off.x, off.z) > 11) { sit(v); off.x = off.z = 0; me.soft = 0; return false; }
-    const car = isCar(v.kind); let side = 0, ox, oz; for (const g of car || v.kind === 'bus' ? [1] : lz < 0 ? [-1, 1] : [1, -1]) { ox = car ? m.hip[0] - .06 : m.hip[0] - .05; oz = car ? m.hip[2] + 1.862 * R.HK - .3 : g * (s.wid / 2 + (v.kind === 'bus' ? .5 : .34)); if (free(v, ox, oz)) { side = g; break; } }
+    const car = isCar(v.kind); let side = 0, ox, oz; for (const g of car || isBus(v.kind) ? [1] : lz < 0 ? [-1, 1] : [1, -1]) { ox = car ? m.hip[0] - .06 : m.hip[0] - .05; oz = car ? m.hip[2] + 1.862 * R.HK - .3 : g * (s.wid / 2 + (isBus(v.kind) ? .5 : .34)); if (free(v, ox, oz)) { side = g; break; } }
     let path = null; if (side) for (const e of Math.abs(lx - hl) < Math.abs(lx + hl) ? [1, -1] : [-1, 1]) { const w = []; if (lz * side < s.wid / 2) { if (Math.abs(lx) < s.len / 2) w.push([e * hl, lz < 0 ? Math.min(lz, -hw) : Math.max(lz, hw)]); if (lz * side < hw * .6) w.push([e * hl, side * hw]); } w.push([ox, oz]); if (w.every(q => free(v, ...q))) { path = w; break; } }
     HERO.g.visible = true; if (path) { let L = 0, a = [lx, lz]; for (const q of path) { L += Math.hypot(q[0] - a[0], q[1] - a[1]); a = q; } S = { v, ph: 'walk', t: 0, path, side, ox, oz, x: lx, z: lz, sp: L > 2.2 ? 4.4 : 2.1, face: RM.face }; } else { toSeat(v); S.ph = 'quick'; } me.on = true; return true;
   };

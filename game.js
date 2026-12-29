@@ -116,7 +116,7 @@ function aiStep(a, dt) { const dir = -G.dir; if (a.dwell > 0) { a.dwell -= dt; i
 /* ---------- cameras ---------- */
 const CAMS = ['Cab', 'Passenger', 'Chase', 'Trackside', 'Drone']; let tsPos = null, camR = 0; const eye = new T3.Vector3(), look = new T3.Vector3(), tmp = {}, tmp2 = {};
 function camera(dt) {
-  const g = G, c0 = train.cars[0].g, ug = elev(g.s) < -3 || elev(g.s - g.dir * 60) < -3, mode = g.cam, hs = stationAt(g.s - g.dir * 20), hall = hs && Math.abs(g.s - g.dir * 20 - hs.s) < 70; train.cars[0].front.visible = mode !== 0; cabFrame.visible = mode === 0; let fov = 62; g.shake = Math.max(0, (g.shake || 0) - dt); const j = Math.sin(g.t * 23) * .0035 * g.v / 22 + (g.shake ? Math.sin(g.t * 60) * .03 * g.shake : 0);
+  const g = G, c0 = train.cars[0].g, ug = elev(g.s) < -3 || elev(g.s - g.dir * 60) < -3, mode = g.cam, hs = stationAt(g.s - g.dir * 20), hall = hs && Math.abs(g.s - g.dir * 20 - hs.s) < 70; train.root.visible = true; /* the street hides the train, so show it again when driving */ train.cars[0].front.visible = mode !== 0; cabFrame.visible = mode === 0; let fov = 62; g.shake = Math.max(0, (g.shake || 0) - dt); const j = Math.sin(g.t * 23) * .0035 * g.v / 22 + (g.shake ? Math.sin(g.t * 60) * .03 * g.shake : 0);
   for (const c of train.cars) c.riders.visible = true;
   if (mode === 0) { eye.set(9.35, 2.5 + j, -.3); look.set(9.35 + Math.cos(g.yaw) * Math.cos(g.pitch), 2.5 + j + Math.sin(g.pitch) - .05, -.3 + Math.sin(g.yaw) * Math.cos(g.pitch)); c0.updateMatrixWorld(); eye.applyMatrix4(c0.matrixWorld); look.applyMatrix4(c0.matrixWorld); }
   else if (mode === 1) { const c = train.cars[1].g, y = g.yaw - 1.0, p = g.pitch - .04; c.updateMatrixWorld(); eye.set(-5.1, 2.35 + j, .45); look.set(-5.1 + Math.cos(y) * Math.cos(p), 2.35 + j + Math.sin(p), .45 + Math.sin(y) * Math.cos(p)); eye.applyMatrix4(c.matrixWorld); look.applyMatrix4(c.matrixWorld); fov = 72; train.cars[1].riders.visible = false; }
@@ -139,9 +139,22 @@ function present(dt) {
   crowd.update(dt, g.cam !== 1 || true); if (u < .98) traffic.update(dt, f.x, f.z); cull(cam.position.x, cam.position.z);
   { const k = !g.pax || PX.car ? 1 : g.hold ? 0 : clamp(1 - Math.abs(g.s - g.dir * 44 - PX.q) / 260, 0, 1); S.tick(g.v * k, g.a * k, u); } hud();
 }
+/* Before the first picture of the street or of a metro trip, the graphics card has to prepare its shader programs. Done in one go that
+   froze the page for many seconds; warm() has it done in the background first, with a short notice on screen, and the game waits. */
+let warmKey = '', warmT = null;
+function warm(first) {
+  const key = (roaming() ? 'street' : G && G.pax ? 'pax' : 'drive') + FX.level + $('sSky').value; if (key === warmKey) return true; if (warmT || typeof FX.warm !== 'function') return !warmT;
+  let e = $('prep'); if (!e) {
+    e = document.createElement('div'); e.id = 'prep'; e.setAttribute('role', 'status');
+    document.head.append(Object.assign(document.createElement('style'), { textContent: '#prep{position:fixed;inset:0;z-index:40;overflow:hidden;background:#1a1440;color:#fff;text-align:center}#prep[hidden]{display:none}#prep svg{position:absolute;inset:0;width:100%;height:100%}#prep div{position:absolute;left:0;right:0;top:8.5vh;line-height:1;text-shadow:0 3px 0 #7a1f4a70,0 10px 34px #2a0f3a99}#prep b{display:block;font:400 min(17vh,23vw)/1 "Yatra One",Mukta,"Nirmala UI",sans-serif}#prep i{display:block;margin-top:1.6vh;font:800 min(3.3vh,5.2vw)/1.2 Mukta,"Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase}#prep u{display:block;width:min(240px,50vw);height:6px;margin:2.2vh auto 0;border-radius:3px;background:#ffffff30;overflow:hidden}#prep u::after{content:"";display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffab45,#ffe07a);animation:prepGo 1.1s ease-in-out infinite alternate}@keyframes prepGo{from{transform:translateX(-20%)}to{transform:translateX(170%)}}' }));
+    const v = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); v.setAttribute('preserveAspectRatio', 'xMidYMax slice'); v.setAttribute('aria-hidden', 'true'); const d = document.createElement('div'); d.innerHTML = '<b>लखनऊ</b><i>Getting the city ready</i><u></u>'; e.append(v, d); document.body.append(e);
+  }
+  if (typeof LOADER !== 'undefined' && LOADER.poster) try { LOADER.poster(e.firstChild); } catch (x) { console.error(x); }
+  e.hidden = false; try { first(); } catch (x) { console.error(x); } const done = () => { warmKey = key; warmT = null; e.hidden = true; }; warmT = FX.warm(false).then(done, done); setTimeout(() => { if (warmT) done(); }, 30000); return false;
+}
 let last = 0, menuT = 0; function frame(t) {
-  requestAnimationFrame(frame); const ms = t - last, dt = Math.min(.05, ms / 1000 || 0); last = t; if (!ready) return; if (roaming()) { if (!RM.paused) { roamFrame(FX.time(dt)); pace.tick(ms); FX.draw(); } return; } if (!G) return;
-  if (G.mode === 'run') { const n = G.auto ? G.fast : 1; for (let i = 0; i < n * 2 && G.mode === 'run'; i++) step(dt / 2); present(dt); pace.tick(ms); FX.draw(); }
+  requestAnimationFrame(frame); const ms = t - last, dt = Math.min(.05, ms / 1000 || 0); last = t; if (!ready) return; if (roaming()) { if (!RM.paused && warm(() => roamFrame(FX.time(dt)))) { roamFrame(FX.time(dt)); pace.tick(ms); FX.draw(); } return; } if (!G) return;
+  if (G.mode === 'run' && warm(() => { step(1 / 240); present(1 / 240); })) { const n = G.auto ? G.fast : 1; for (let i = 0; i < n * 2 && G.mode === 'run'; i++) step(dt / 2); present(dt); pace.tick(ms); FX.draw(); }
 }
 
 /* ---------- HUD ---------- */

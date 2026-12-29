@@ -5,7 +5,6 @@ import sys, json, struct, io, base64, colorsys, numpy as np
 from PIL import Image
 
 name, npz, glb, out = sys.argv[1:5]
-K = 12000
 
 CARS = {
     'zaz': dict(var='ZAZ', tile=(0, 0, 768, 1024), tex={'body': (0, 0, 768, 768), 'interior': (0, 768, 256, 256), 'wheels': (256, 768, 256, 256), 'lights': (512, 768, 256, 128)},
@@ -17,8 +16,19 @@ CARS = {
     'p911': dict(var='P911', tile=(1536, 0, 512, 512), tex={'tex_shiny': (0, 0, 512, 512)},
                  paint=('paint',), lamps=('tex_shiny',), set={'paint': dict(r=.18, m=.3), 'silver': dict(r=.26, m=.9), 'plastic': dict(r=.5, m=.2), 'rubber': dict(c=(.012, .012, .012), r=.85, m=0), 'full_black': dict(r=.6, m=0), 'Material.001': dict(c=(.9, .42, .02), r=.4, m=.2)},
                  head='The Porsche: "(FREE) Porsche 911 Carrera 4S" by Karol Miklas, CC BY-SA 4.0, https://sketchfab.com/3d-models/free-porsche-911-carrera-4s-d01b254483794de3819786d93e0e1ebf\n   Changed for this game: mirrored to right-hand drive, one wheel cut free, clear coat shell, badges and number plates removed, cut from 650 000 triangles to three light levels of detail,\n   lamp picture shrunk. This changed model is shared under the same licence, CC BY-SA 4.0. P911.geo(level, part): parts body, glass, wheel. Needs carPack() from zaz.js.'),
+    # the buses (export_bus.py). They are long, so K is smaller; their pictures sit on a third strip of the sheet, rows 2048 to 2560 (tile y from 1024)
+    'isuzu': dict(var='ERGA', K=2000, tile=(0, 1024, 1024, 512), tex={'standard': (0, 0, 1024, 512)}, paint=(), lamps=(), set={'standard': dict(r=.45, m=.05)},
+                  head='The low-floor city bus: "Isuzu Erga Mio bus" by own.guest, CC BY 4.0, https://sketchfab.com/3d-models/isuzu-erga-mio-bus-050e8acd0bbc4da0902a8a874ef10fca\n   Changed for this game: sized to 10.4 m, one wheel cut free, slimmed for far away. ERGA.geo(level, part): parts body, wheel. Needs carPack() from zaz.js.'),
+    'town': dict(var='TOWNBUS', K=2000, tile=(1024, 1024, 256, 256), tex={'material': (0, 0, 256, 256)}, paint=('standard21',), lamps=('standard1111', 'standard11111'), lampx=5.6,
+                 set={'glass': dict(c=(.006, .009, .012), r=.07, m=.5), 'chrome': dict(c=(.6, .61, .62), r=.22, m=.9), 'standard': dict(c=(.62, .63, .64), r=.35, m=.3), 'standard11111': dict(c=(.9, .9, .88), r=.3, m=.1), 'standard21': dict(c=(1, 1, 1), r=.35, m=.2), 'rezina': dict(r=.8, m=0), 'black': dict(c=(.01, .01, .01), r=.6, m=0)},
+                 head='The town bus: "Generic Town Bus" by own.guest, CC BY 4.0, https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd\n   Changed for this game: sized to 12 m, mirrored so the doors are on the kerb side, only what shows from outside kept (windows made dark, seats removed), lettering removed,\n   one wheel cut free, roof paint made colourable, slimmed to three levels of detail. TOWNBUS.geo(level, part): parts body, wheel. Needs carPack() from zaz.js.'),
+    'scania': dict(var='COACH', K=2000, tile=(1280, 1024, 512, 256), tex={'Front_wheel': (0, 0, 256, 256), 'Back_wheels': (256, 0, 256, 256)}, paint=('Main_Body_Colur_RAL9016', 'Main_Body_Colur_RAL9016.001', 'paint_white_uni'),
+                   lamps=('HeadlightLowBeam', 'Foglight', 'Taillight_acrylic_texture'), lampx=5,
+                   set=dict({g: dict(c=(.006, .008, .011), r=.06, m=.5) for g in ('GL_Glass_30_transparent_3mm', 'GL_Glass_25_transparent_3mm', 'GL_Glass_25_transparent_3mm_1', 'GL_Glass_25_transparent_3mm_withOpacityMap2', 'glass_black', 'Glass_Covers', 'Glass_Medium_Blue_Rippled')},
+                            **{'Mesh_patternWhite': dict(c=(.03, .03, .035), r=.6, m=.2), 'Main_Body_Colur_RAL9016': dict(r=.25, m=.2), 'Main_Body_Colur_RAL9016.001': dict(r=.25, m=.2), 'paint_white_uni': dict(r=.25, m=.2), 'RU_Rubber': dict(c=(.012, .012, .012), r=.85, m=0), 'HeadlightLowBeam': dict(c=(.9, .9, .85), r=.2, m=.3), 'Foglight': dict(c=(.9, .9, .85), r=.2, m=.3), 'Taillight_acrylic_texture': dict(c=(.5, .02, .02), r=.25, m=.1)}),
+                   head='The coach: "Scania Touring (2026)" by geyges, Sketchfab Standard licence, https://sketchfab.com/3d-models/scania-touring-2026-24153002d63147b08241d5fa0812478d\n   Changed for this game: mirrored so the door is on the kerb side, only what shows from outside kept (windows made dark, the whole inside removed), one wheel cut free,\n   cut from 464 000 triangles to three light levels of detail, pictures dropped except the wheels. COACH.geo(level, part): parts body, wheel. Needs carPack() from zaz.js.'),
 }
-C = CARS[name]; TX, TY, TW, TH = C['tile']; PAD = 3
+C = CARS[name]; TX, TY, TW, TH = C['tile']; PAD = 3; K = C.get('K', 12000)
 
 f = open(glb, 'rb'); f.read(12); cl, _ = struct.unpack('<I4s', f.read(8)); J = json.loads(f.read(cl)); bl, _ = struct.unpack('<I4s', f.read(8)); BIN = f.read(bl)
 def image(i):
@@ -77,7 +87,7 @@ for lv in levels:
         T = len(P); cen = P.mean(1); uv = np.full((T, 3, 2), 65535, np.int64); mi = np.zeros((T, 3), np.int64)
         for t in range(T):
             mn = names[M[t]]; lamp = 0
-            if mn in C['lamps']: lamp = 1 if cen[t, 0] > 0 else 2
+            if mn in C['lamps'] and abs(cen[t, 0]) > C.get('lampx', 0): lamp = 1 if cen[t, 0] > 0 else 2
             if name == 'zaz' and mn == 'lights' and abs(cen[t, 2]) > .62 and cen[t, 0] > 0: lamp = 5                    # the small lamps on the front wings
             tex = C['tex'].get(mn); paint = [0, 0, 0]
             if tex:

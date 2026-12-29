@@ -142,7 +142,7 @@ const CRASH = (() => {
       for (let i = 0; i < n && !m; i++) { const l = lerp(-S0.len / 2 + S0.wid / 2, S0.len / 2 - S0.wid / 2, i / (n - 1)); m = pushCar(v.x + c0 * l, v.z + s0 * l, Rr, HIT); } if (!m) continue;
       const rel = hyp(c0 * pv - HIT.tx * c.v, s0 * pv - HIT.tz * c.v); if (rel < 1.2) continue; const d = 0;
       if (K2.k === 'bike' && rel > 3.2) { const side = (v.x - c.x) * -HIT.tz + (v.z - c.z) * HIT.tx > 0 ? -1 : 1; c.fall = { t: 0, side }; c.stun = 4.2 + R() * 2.2; c.safe = RM.t + c.stun + 3; SND.play('metal', Math.min(.8, .3 + rel * .05), d); SND.play('thud', .4, d); RM.shake = Math.max(RM.shake || 0, .2); ROAM.fire('spill', c, rel); }
-      else { c.stun = rel > 3.2 ? 1.6 + R() * 1.6 : .8; c.safe = RM.t + c.stun + 2; if (K2.k !== 'erick' && typeof vehicleHorn === 'function') vehicleHorn({ kind: K2.k }); ROAM.fire('bump', c, rel); }
+      else { c.stun = rel > 3.2 ? 1.6 + R() * 1.6 : .8; c.safe = RM.t + c.stun + 2; if (K2.k !== 'erick' && K2.k !== 'tonga' && typeof vehicleHorn === 'function') vehicleHorn({ kind: K2.k }); ROAM.fire('bump', c, rel); }
     }
   }
 
@@ -166,7 +166,7 @@ const CRASH = (() => {
   const STEAM = [.82, .82, .84], DARK = [.16, .16, .17], FLAME = [8, 3.4, .8]; let fix = null, scrT = 0;
   const price = v => Math.max(50, Math.round((100 - v.hp) * 2.5 / 10) * 10);
   function wear(v, dt, mine) {
-    if (v.hp >= 60 || typeof PART === 'undefined' || FX.level < 1) return; const S0 = V.spec(v.kind), two = isBike(v.kind), c = Math.cos(v.yaw), s = Math.sin(v.yaw), l = two ? S0.len * .08 : v.kind === 'bus' || v.kind === 'auto' || v.kind === 'erick' ? S0.len * .3 : S0.len * .36, bad = v.hp < 35, rate = (bad ? 16 : 7) * (v.hp < 15 ? 1.6 : 1);
+    if (v.hp >= 60 || typeof PART === 'undefined' || FX.level < 1) return; const S0 = V.spec(v.kind), two = isBike(v.kind), c = Math.cos(v.yaw), s = Math.sin(v.yaw), l = two ? S0.len * .08 : isBus(v.kind) || v.kind === 'auto' || v.kind === 'erick' ? S0.len * .3 : S0.len * .36, bad = v.hp < 35, rate = (bad ? 16 : 7) * (v.hp < 15 ? 1.6 : 1);
     if (R() < dt * rate) PART.puff({ x: v.x + c * l + (R() - .5) * .3, y: v.y + S0.h * (two ? .45 : .6), z: v.z + s * l + (R() - .5) * .3, vx: c * v.v * .3 + (R() - .5) * .5, vy: .7 + R() * .8, vz: s * v.v * .3 + (R() - .5) * .5, s: bad ? .2 : .13, g: bad ? 1.1 : .8, l: 1.2 + R() * (bad ? 1.6 : .8), a: bad ? .42 : .2, c: bad ? DARK : STEAM, d: 1.4 });
     if (v.hp < 15 && R() < dt * 9) PART.puff({ x: v.x + c * l + (R() - .5) * .25, y: v.y + S0.h * (two ? .4 : .55), z: v.z + s * l + (R() - .5) * .25, vx: (R() - .5) * .6, vy: .8 + R() * 1.2, vz: (R() - .5) * .6, s: .05 + R() * .05, g: .3, l: .25 + R() * .25, a: .9, c: FLAME, k: 2, w: -2, d: .5, f: v.y });
   }
@@ -189,7 +189,7 @@ const CRASH = (() => {
       const S0 = V.spec(v.kind), Rr = S0.wid / 2, n = Math.max(2, Math.round(S0.len / S0.wid)), vx = c * v.v, vz = s * v.v, sp = Math.abs(v.v);
       for (const p of props) { if (p.gone || Math.abs(p.x - v.x) > S0.len || Math.abs(p.z - v.z) > S0.len || Math.abs(p.y - v.y) > 1.5 || p.st === 1 && p.t < .25) continue;
         for (let i = 0; i < n; i++) { const l = lerp(-S0.len / 2 + Rr, S0.len / 2 - Rr, i / (n - 1)), dx = p.x - (v.x + c * l), dz = p.z - (v.z + s * l), d = hyp(dx, dz) || .01, pen = Rr + p.K.r - d; if (pen <= 0) continue; const nx = dx / d, nz = dz / d, into = vx * nx + vz * nz;
-          if (into > 1.2) { knock(p, vx, vz, nx, nz, 0); v.v *= 1 - Math.min(.2, p.K.m * .035); if (p.K.m > 1 && sp > 6) { v.hp = Math.max(0, v.hp - Math.min(4, sp * .2)); RM.shake = Math.max(RM.shake || 0, .15); } }
+          if (into > 1.2) { knock(p, vx, vz, nx, nz, 0); v.v *= 1 - Math.min(.2, p.K.m * .035 * (typeof heft === 'function' ? heft(v.kind) : 1)); if (p.K.m > 1 && sp > 6) { v.hp = Math.max(0, v.hp - Math.min(4, sp * .2) * Math.min(1, typeof heft === 'function' ? heft(v.kind) : 1)); RM.shake = Math.max(RM.shake || 0, .15); } }
           else { p.x += nx * pen; p.z += nz * pen; if (p.st === 0) { p.x0 = p.x; p.z0 = p.z; } place(p); } break; } }
       /* a side dragging along a wall */
       scrT -= dt; let rub = 0; if (sp > 3) for (const sd of [-1, 1]) for (const l of [S0.len * .3, -S0.len * .3]) { const x = v.x + c * l - s * sd * (Rr - .25), z = v.z + s * l + c * sd * (Rr - .25); if (pushOut(x, z, .33, foot(x, z, v.y)).hit) { rub = 1; if (typeof PART !== 'undefined' && FX.level >= 1 && R() < dt * 30) PART.sparks(x - s * sd * .3, v.y + .35 + R() * .4, z + c * sd * .3, 2, vx * .4, vz * .4); } }

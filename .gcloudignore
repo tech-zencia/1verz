@@ -1,10 +1,10 @@
-# only the files the game needs are uploaded to Google Cloud
-/*
-!/index.html
-!/*.js
-!/voice/
-!/tools/
-/tools/*
-!/tools/cloudrun/
-!/Dockerfile
-!/.dockerignore
+# only the files the game needs go into the container
+*
+!index.html
+!*.js
+!voice
+!voice/**
+# the owner's own avatar stays on the owner's computer
+me.js
+!Dockerfile
+!.dockerignore

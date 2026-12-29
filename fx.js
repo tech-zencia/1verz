@@ -43,6 +43,17 @@
     const v = RM.veh, s = v && V.spec(v.kind); m2.makeRotationY(v ? v.yaw : 0).multiply(new T3.Matrix4().makeTranslation(cam.position.x - RM.x, cam.position.y - RM.y, cam.position.z - RM.z)); uL.own.value.copy(m2); if (v) { uL.oC.value.set(0, 1.25 + .14, 0); uL.oH.value.set(s.len / 2 + .35, 1.25 + (s.h > 2 ? .6 : 0), s.wid / 2 + (isBike(v.kind) ? .3 : .2)); } else { uL.oC.value.set(0, 1.1, 0); uL.oH.value.set(.75, 1.02, .75); }
   }
 
+  /* Get the graphics card to prepare its shader programs ahead of the first picture, in the background, so that the first frame
+     after "Enter" does not freeze for many seconds. Draws nothing. The promise ends when every program is ready (or at once
+     where the browser cannot do this in the background). Asking again while nothing new has appeared costs almost nothing.
+     hooks false leaves out the extra passes that need the player to be in the street already. */
+  FX.warm = (hooks = true) => {
+    if (!ren.compileAsync) return Promise.resolve(0); const t0 = performance.now(), on = FX.level >= 1;
+    if (on) { targets(); const roam = roaming(); if (hooks) for (const f of H.pre) f(roam); skyMat.uniforms.skyA.value = 0; ren.setRenderTarget(FX.main); }
+    let p; try { p = [ren.compileAsync(scene, cam)]; if (on) { const fog = scene.fog; scene.fog = null; p.push(ren.compileAsync(scene, cam)); scene.fog = fog; } /* the second set is for the passes that draw without fog */ } catch (e) { p = []; } if (on) { ren.setRenderTarget(null); skyMat.uniforms.skyA.value = 1; }
+    return Promise.all(p).then(() => performance.now() - t0, () => 0);
+  };
+
   FX.draw = () => {
     if (FX.level < 1) { skyMat.uniforms.skyA.value = 1; ren.render(scene, cam); return; }
     targets(); const roam = roaming(); for (const f of H.pre) f(roam); skyMat.uniforms.skyA.value = 0; ren.setRenderTarget(FX.main); ren.render(scene, cam); skyMat.uniforms.skyA.value = 1; uL.aoK.value = FX.ao() ? LIGHT.ao : 0; if (uL.aoK.value) uL.o.value = FX.shade(FX.main);

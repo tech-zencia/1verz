@@ -1,11 +1,14 @@
-# The game is plain files (index.html, the .js files and the voice clips), so the container is just nginx serving them.
+# The game with its multiplayer server: one small Node program (server.js, no packages) serves the files and the rooms.
 # Build and try it:   docker build -t lko-game .   then   docker run --rm -p 8080:8080 lko-game   and open http://localhost:8080
-# Put it on Cloud Run: gcloud run deploy lko-game --source . --region asia-south1 --allow-unauthenticated
-FROM nginx:1.27-alpine
+# Put it on Cloud Run (one instance, because the rooms live in its memory; long timeout, because players stay connected):
+#   gcloud run deploy lko-game --source . --region asia-south1 --allow-unauthenticated --max-instances 1 --timeout 3600 --concurrency 200
+FROM node:22-alpine
 
-ENV PORT=8080
-COPY tools/cloudrun/default.conf.template /etc/nginx/templates/default.conf.template
-COPY index.html *.js /usr/share/nginx/html/
-COPY voice/ /usr/share/nginx/html/voice/
+WORKDIR /app
+ENV PORT=8080 NODE_ENV=production
+COPY index.html *.js ./
+COPY voice/ ./voice/
 
+USER node
 EXPOSE 8080
+CMD ["node", "server.js"]

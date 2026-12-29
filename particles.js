@@ -27,7 +27,7 @@ const PART = (() => {
   }
 
   /* ---------- where they come from ---------- */
-  const PIPE = { bike: [-.34, .23, .16], street: [-.48, .27, .15], scooter: [-.62, .2, .12], cruiser: [-1.02, .16, -.2], auto: [-1.2, .3, .3], car: [-2.05, .26, .42], hatch: [-1.75, .26, .42], bus: [-5.1, .4, .7], zaz: [-1.72, .24, .4], coupe: [-2.1, .26, .42], p911: [-2.12, .28, .4] }, SOOT = { zaz: .22, coupe: .05, p911: .05, bike: .1, street: .05, scooter: .16, cruiser: .07, auto: .2, car: .07, hatch: .07, bus: .36 };
+  const PIPE = { bike: [-.34, .23, .16], street: [-.48, .27, .15], scooter: [-.62, .2, .12], cruiser: [-1.02, .16, -.2], auto: [-1.2, .3, .3], car: [-2.05, .26, .42], hatch: [-1.75, .26, .42], bus: [-6.05, .4, .7], lowbus: [-5.2, .35, .7], coach: [-7.4, .4, .8], zaz: [-1.72, .24, .4], coupe: [-2.1, .26, .42] }, SOOT = { zaz: .22, coupe: .05, bike: .1, street: .05, scooter: .16, cruiser: .07, auto: .2, car: .07, hatch: .07, bus: .36, lowbus: .3, coach: .2 };
   const chance = n => { const i = n | 0; return i + (R() < n - i ? 1 : 0); };
   /* e: x y z yaw v kind; gas 0..1, dirt, slip in m/s; q how much of it all (less for far ones) */
   function wake(e, dt, q) {

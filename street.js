@@ -2,6 +2,7 @@
    Changed for this game: split into frame, fork and wheels, turned round, slimmed to three levels of detail. NAKED.geo(level, part) works like JAWA.geo in jawa.js. */
 'use strict';
 const isBike = k => k === 'bike' || k === 'street' || k === 'scooter' || k === 'cruiser';
+const isBus = k => k === 'bus' || k === 'lowbus' || k === 'coach';                    /* three bus models, one kind of vehicle everywhere else */
 /* turns a packed model into geo(level, part): level 0 full, 2 far; positions are stored as whole numbers, K to the metre; the picture, if any, is at 1024, 256 on the sheet of vehicles.js */
 const packed = (PARTS, MATS, K, BIN) => {
   let raw = null; const done = {}, data = () => { if (!raw) { const s = atob(BIN); raw = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) raw[i] = s.charCodeAt(i); } return raw.buffer; };

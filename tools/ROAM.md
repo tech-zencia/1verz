@@ -325,6 +325,22 @@ approaches and other parked things (reach 13 m). Two-wheelers turn nose to the w
 A thing with no free place is removed. `PARK.log` has the counts (about 6,500 on a lane, 6,100 moved, 350 removed, 0.3 s).
 Moved entries carry `moved: 1`. Park where you like in your own file; anything left on a lane is moved for you.
 
+## Where the metro pillars stand (median.js, tools/pillartest.js)
+
+`median.js` loads right after `world.js`, before anything reads `D.roads`, and changes the road lines in place:
+- Every carriageway running along the raised line is moved sideways, away from the line, until its edge is `MEDIAN.gap` (1.7 m)
+  clear of the pillars, at most `MEDIAN.cap` (3 m). Points are added every 10 m on those roads; points shared by several roads move
+  together. Widths stay. The gap that opens is what city.js, road2.js, line5.js, line6.js and `l7Med` already look for.
+- `MEDIAN.force` holds stretches where a carriageway is on the wrong side of the line in the map (Mawaiya, checked on a satellite picture).
+- `MEDIAN.piers` (read by `pierS()` in world.js): pillars slid along the line out of a crossing street, up to 19 m.
+- `MEDIAN.build` (a ROADSIDE plug-in): a low kerbed island, a solid, under every pillar that still stands on tar. `MEDIAN.isles` lists them.
+- `index.html?nomedian` loads the roads as mapped, for comparing. `MEDIAN.skip` takes road numbers to leave alone.
+- Use `at(pierS(s))`, not `at(s)`, for anything drawn on a pillar.
+- `pillartest()` (load `tools/pillartest.js` after the city is built) returns counts per stretch: divider, island, lane (must be 0),
+  crossing (must be 0), roadside, offroad. Roadside and offroad are where the real line runs beside the road or away from it:
+  the airport curve, the railway crossing at Mawaiya, the Gomti, University Road, IT crossing, beside the Nishatganj flyover,
+  Kukrail, Polytechnic to Munshipulia.
+
 ## Traffic and metro pillars (city.js laneRoom, traffic.js pier)
 
 - Wide one-way roads beside the viaduct: `laneRoom()` keeps traffic on one side of the pillars. Where the road centre runs almost
@@ -353,3 +369,60 @@ One file, one object `JM`, one ROADSIDE plug-in and one FO.list entry (the New G
   (`pushOut(x, z, .35).hit`), and a car must stop at the posts of a main gate while a two-wheeler passes.
 - Boards carry gate numbers and facilities only; the park's name is a politician's, so it is on the map label, not on a board.
   The map also marks a statue of him; it is left out.
+
+## Animals (animals.js)
+
+Loaded right after landmarks.js, before oldcity.js. Draws and moves the two animals the game has: the tonga (horse, cart, driver) and the street cow.
+- `ocTonga()` in oldcity.js calls `ANIMALS.tonga(x, z, yaw)` and returns: animals.js draws the whole standing tonga (horse, harness, cart,
+  driver). The solid box is still added by oldcity.js / neebu.js. neebu.js gets its tonga the same way.
+- Shapes: horse and cow are eight instanced parts each, the cart two (body with driver, wheel). About 3,700 triangles a horse, 4,500 a cart,
+  2,500 a cow. Nothing is drawn when no animal is near. Made with `loft()` (skin over rings; `loop: 1` closes a ring such as a wheel rim).
+- Moving tongas are a traffic kind, `'tonga'`, pushed into `traffic.kinds` only while a tonga stand is within 700 m (4 of them, 2 on a phone;
+  `ANIMALS.MOVING`). city.js and traffic.js drive them like any slow vehicle. animals.js adds at first use: `VEHICLES.tonga` (sizes only, no
+  `build`), `TRAF.P.tonga`, `PARKR.tonga`, `MASS.tonga`, and wraps `FLEET.add` / `FLEET.colour` / `SUSP.fleet` so the fleet does not draw them.
+  A wrap round `TRAF.move` makes one pull up for 7 to 16 s when it comes within 18 m of a standing tonga. The cart follows the horse like a
+  trailer (`rig()`); legs walk below 1.9 m/s and trot above. crash.js has `K2.k !== 'tonga'` so a struck tonga does not sound a car horn.
+- **Cows are switched off** (`ANIMALS.cowsOn = 0`, the user asked on 29 Dec 2026 to remove them): none is drawn or walks, and animals.js
+  deletes every `cow` entry from `SPOTS` so nothing unseen is left to hit. Set `cowsOn: 1` in animals.js to have them back; what follows
+  describes them when on.
+- Cows are still the `cow` entries of `SPOTS` (collisions, `PARKR`, `MASS` unchanged) and the old box cows are set to count 0. The nearest ten
+  are alive: state in `spot.an` (`mode` stand / walk / sit / up, road `r`, distance `d`, side offset `o`). A cow walks along the road it was put
+  beside, at its edge, sometimes crosses or stops in the road, never more than 45 m from where the map put it. Each step is tried first with
+  `pushOut`, parked `SPOTS`, `RM.cars`, other cows and standing tongas (`solidAt`), and it waits for the player and traffic (`busyAt`).
+  The spot's own `x, z, tx, tz` are updated, and a wrap round `others()` gives roam.js and crash.js the live place.
+  A wrap round `TRAF.drive` shows the cows to drivers as slow vehicles (they brake) and sets `c.lt` to steer round one that stands in the lane.
+  A cow that starts inside a parked vehicle steps along its road to the first free place (`ANIMALS.log.cowsMoved`).
+- `ANIMALS.on = 0` before the city is built gives the old box tonga and cows back. If animals.js throws, it switches itself off.
+- All made by hand, nothing downloaded.
+
+## Police and wanted stars (cops.js)
+
+- One file, `const COPS`, loaded after `light.js` and before `net.js`. Every number is in `COPS.RULE`. Nothing is sent over the network: each
+  player has their own stars.
+- **Stars** come from heat: `RULE.need = [0,10,25,45,70,100]`. Heat per act (`RULE.heat`): knocking a person down 10, knocking a rider off 8,
+  hitting a vehicle hard (over 3.2 m/s) 4 and only when police are near or already after you, taking someone's moving vehicle 10, running an
+  officer down 20, ramming a police vehicle 12, taking a parked police vehicle 20 (these three give two stars at least), breaking a barricade 3.
+- **Losing them**: while no officer or police vehicle has a clear line to the player a clock runs; the top star goes after
+  `RULE.fade = [0,9,12,15,18,21]` seconds (one star 9 s, two 21 s in all, five 75 s in all) and all heat goes with the last. The clock runs 1.5
+  times as fast outside the search circle (`70 + 20 * stars` metres round the place last seen, dashed on the small map) and 2.5 times in the
+  metro. Getting into another vehicle unseen takes 4 s off and halves how far they recognise you until one is within 18 m.
+- **Chase**: one star, officers on foot run at the player (5 m/s, the player runs 5.6). Two stars and up, police vehicles: `RULE.cars =
+  [0,0,2,3,4,5]`, at `RULE.pace` of their top speed, first the ones parked within 160 m. Three stars and up, roadblocks 130 to 210 m ahead of a
+  moving player (one car, two on a road 9.5 m or wider, barricades at the kerbs, officers), a new one every `RULE.block = [.,.,.,16,12,9]` s.
+- **Busted**: an officer within reach of a player who is on foot (0.8 s) or slow in a vehicle (1.5 s, 2.5 s for a police car alongside). Fine
+  `100 + 150 * stars` rupees, never more than the money held, then the player stands at the nearest police post. No guns.
+- **Posts**: `COPS.POST`, eight booths, each put at the nearest free roadside to its point, with two officers, a car and a motorbike, and a shield
+  on the map when within 450 m or with the big map open. Six points are OpenStreetMap `amenity=police` places (Hazratganj, Chowk, Alambagh,
+  Mahanagar, Gomti Nagar, Polytechnic); Charbagh and Kaiserbagh are guessed. Boards say only "पुलिस सहायता केन्द्र" and the area.
+- **Officers** are `HERO.spawn` figures with the `POLICE` model (six at most), standing or walking a short beat at seeded places on roads 7 m
+  and wider (180 m cells). **Vehicles** are the Saloon and the Jawa painted white with a light bar, band and siren; there is no jeep model.
+  A patrol car drives past every 30 to 60 s when the player has no stars.
+- Hooks used: `ROAM.on` start, stop, tick, hud, hit, spill, bump, enter, key. It fires `ROAM 'wanted'` (stars) and `ROAM 'busted'`.
+  It wraps `others()` (police vehicles as `{own: v}`, barricades as kind `pbar`), `takeVehicle()`, `gpsIcon()` (kinds `police`, `cop`) and
+  `gpsMini()`, and adds `PARKR.pbar` and `MASS.pbar`. Nothing else outside the file is changed.
+- For other code: `COPS.stars`, `COPS.seen`, `COPS.crime(points, text, leastStars, key)`, `COPS.clear()`, `COPS.set(n)`, and `COPS.off = true`
+  to stop all crimes counting (a test whose driver runs people over needs it: `tools/jobstest.js` is arrested mid-job otherwise).
+- Keys `K` (one more star) and `L` (clear) work only with `?cops` in the address or `window.TESTING`.
+- `tools/copstest.js`: `copsBoot()`, `copsBust(post)`, `copsChase(post, dx, dz, stars, kind, seconds, keep, top)`. Fines in a test are real
+  money in the saved game: note `RM.money` first and put it back.
+- All made by hand, nothing downloaded. Post points from OpenStreetMap (ODbL).

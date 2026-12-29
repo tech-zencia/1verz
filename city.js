@@ -291,7 +291,7 @@ class Traffic {
       const lanes = () => { const w = c.r.w, e = K2.k === 'bike' || K2.k === 'erick' ? .36 : .25; c.lane = c.r.one ? (Math.random() < .55 ? -e : e * .7) * w : e * w; };
       if (!c.r || (c.x - x) ** 2 + (c.z - z) ** 2 > 400 ** 2) {
         c.r = null; c.x = 1e9; if (!this.near.length) return; let r = null, best = 1e9; for (let t = 0; t < 7; t++) { const e = this.near[Math.random() * this.near.length | 0], d = Math.random() * e.L; if (K2.k === 'bus' && e.w < 9 || rampCut(e)) continue; alongRoad(e, d, 0, c); const m = Math.hypot(c.x - x, c.z - z), f = m > 390 || !jump && m < 140 ? 1e6 : m * (e.w > 9 ? .45 : 1) * (.5 + Math.random()); if (f < best) { best = f; r = e; c.d = d; } } if (!r) { c.x = 1e9; return; } c.r = r; c.dir = r.one || Math.random() < .5 ? 1 : -1; c.v = c.v0 = K2.v * (.75 + Math.random() * .5); lanes(); alongRoad(r, c.d, -c.lane * (r.one ? 1 : c.dir), c); c.y = r.fo ? FO.deck(r.fo, c.x, c.z) : 0; c.pitch = 0; if (!jump && (c.x - x) ** 2 + (c.z - z) ** 2 < 130 ** 2 || full(c.x, c.z, c, 2.5) || r.one && c.lane < 0 && r.w < 6) { c.r = null; c.x = 1e9; return; } all.push(c);
-        c.sh = 0; c.seed = Math.random(); c.col = FLEET.colour(K2.k, c.seed); c.roll = 0; c.ex = c.ez = 0; c.yaw = Math.atan2(c.tz * c.dir, c.tx * c.dir);
+        c.sh = 0; c.seed = Math.random(); if (K2.k === 'bus') c.len = VEHICLES[FLEET.model('bus', c)].len; /* three bus models of different length */ c.col = FLEET.colour(K2.k, c.seed); c.roll = 0; c.ex = c.ez = 0; c.yaw = Math.atan2(c.tz * c.dir, c.tx * c.dir);
       }
       /* speed and lane: traffic.js */
       const hx = c.tx * c.dir, hz = c.tz * c.dir, tight = TRAF.drive(this, c, K2.k, dt, round, apart);

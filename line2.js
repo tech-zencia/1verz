@@ -152,7 +152,19 @@ function l2Road(out) {
   /* barrows under umbrellas by the store at Singar Nagar and along the way */
   for (const [s, n, k] of [[4190, -16.4, K.red], [4346, -13.6, K.orange], [4581, -16.4, K.red], [4586, -16.4, K.blue], [5166, -14.6, K.red], [5376, -14.4, K.red], [5383, -14.4, K.orange], [5390, -14.4, K.red], [5397, -14.4, K.yel], [5404, -14.4, K.red], [5418, -14.4, K.red], [5430, -14.4, K.orange], [3706, 16.6, K.yel], [4372, 16.6, K.red]]) { const [x, z] = lnAt(s, n); if (onRoad(x, z, 1) || LN2.blocked(x, z, 1.3)) continue; const p = at(s, n), b = new L2B({ x, z, f: n > 0 ? [p.tz, -p.tx] : [-p.tz, p.tx] }); b.blk(-1.1, 1.1, .5, 1, -.55, .55, K.wred); b.blk(-1, 1, 1, 1.35, -.5, -.1, K.white); for (let i = 0; i < 7; i++) b.turn(-.8 + i * .27, .25, [[.1, 1], [.13, 1.12], [0, 1.24]], 6, [K.orange, K.yel, K.red, K.green][i % 4]); for (const e of [-.8, .8]) for (const f of [-.5, .5]) b.tb([e, .33, f - .03], [e, .33, f + .03], .33, K.blk, 9); b.tb([-1.1, .1, 0], [-1.1, .5, 0], .03, K.wood, 4); l2Umb(b, .2, 0, k); b.sol(-1.15, 1.15, -.6, .6, 1.3); lmJoin(out, b); }
 }
-LN2.blocked = (x, z, r) => OCS.some(o => { if (o.p) return Math.abs(o.p[0][0] - x) < 90 && (hbIn(o.p, x, z) || o.p.some((q, i) => RS.seg(x, z, q, o.p[(i + 1) % o.p.length]) < r)); const a = x - o[0], b = z - o[1]; return Math.abs(a) < 60 && Math.abs(b) < 60 && Math.abs(a * o[2] + b * o[3]) < o[4] + r && Math.abs(b * o[2] - a * o[3]) < o[5] + r; });
+LN2.slow = (x, z, r) => OCS.some(o => { if (o.p) return Math.abs(o.p[0][0] - x) < 90 && (hbIn(o.p, x, z) || o.p.some((q, i) => RS.seg(x, z, q, o.p[(i + 1) % o.p.length]) < r)); const a = x - o[0], b = z - o[1]; return Math.abs(a) < 60 && Math.abs(b) < 60 && Math.abs(a * o[2] + b * o[3]) < o[4] + r && Math.abs(b * o[2] - a * o[3]) < o[5] + r; });
+/* The same answer as LN2.slow, found through a grid of 60 m squares in place of looking at every solid in the city each time
+   (that was several seconds of the loading wait). The grid follows OCS: new entries are added on the next question, and
+   anything that takes entries out (pop, splice, a shorter length) makes it start again. */
+LN2.blocked = (x, z, r) => {
+  let I = LN2.ix; if (!I || I.a !== OCS) { I = LN2.ix = { a: OCS, n: 0, g: new Map(), P: [] }; for (const m of ['splice', 'shift', 'unshift', 'sort', 'reverse', 'fill', 'copyWithin']) OCS[m] = function () { I.n = -1; return Array.prototype[m].apply(this, arguments); };
+    OCS.pop = function () { I.n = -1; return Array.prototype.pop.call(this); }; OCS.push = function () { if (this.length < I.n) I.n = -1; return Array.prototype.push.apply(this, arguments); }; }
+  if (I.n < 0 || OCS.length < I.n) { I.n = 0; I.g.clear(); I.P.length = 0; }
+  for (; I.n < OCS.length; I.n++) { const o = OCS[I.n]; if (o.p) I.P.push(o); else { const k = Math.floor(o[0] / 60) * 100003 + Math.floor(o[1] / 60), c = I.g.get(k); if (c) c.push(o); else I.g.set(k, [o]); } }
+  for (const o of I.P) if (Math.abs(o.p[0][0] - x) < 90 && (hbIn(o.p, x, z) || o.p.some((q, i) => RS.seg(x, z, q, o.p[(i + 1) % o.p.length]) < r))) return true;
+  const cx = Math.floor(x / 60), cz = Math.floor(z / 60); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = I.g.get((cx + i) * 100003 + cz + j); if (c) for (const o of c) { const a = x - o[0], b = z - o[1]; if (Math.abs(a) < 60 && Math.abs(b) < 60 && Math.abs(a * o[2] + b * o[3]) < o[4] + r && Math.abs(b * o[2] - a * o[3]) < o[5] + r) return true; } }
+  return false;
+};
 /* black arched railing along both kerbs, open every 32 m, at side streets, at the stations and where something is parked */
 function l2Rail() {
   const near = new Map(), key = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20); for (const L of SPOTS.values()) for (const q of L) { const k = key(q.x, q.z); if (!near.has(k)) near.set(k, []); near.get(k).push(q); } const park = (x, z) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of near.get(key(x + i * 20, z + j * 20)) || []) if (Math.hypot(q.x - x, q.z - z) < 2.6) return true; return false; };
