@@ -47,7 +47,7 @@ const NET = (() => {
   function tag(p) {
     const c = document.createElement('canvas'); c.width = 384; c.height = 96; const x = c.getContext('2d'); x.font = '700 46px Mukta, "Segoe UI", sans-serif'; const w = Math.min(360, x.measureText(p.name).width + 44);
     x.fillStyle = '#101422cc'; x.beginPath(); x.roundRect((384 - w) / 2, 14, w, 68, 34); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.name, 192, 50, 330);
-    const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; const s = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(1.9, .475, 1); s.renderOrder = 5; surface.add(s); return s;
+    const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; const s = new T3.Sprite(new T3.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(1.0, .25, 1); s.renderOrder = 5; surface.add(s); return s;
   }
   function vehicle(p, kind, col) {
     if (p.veh && p.veh.kind === kind && p.veh.col === col) return p.veh; if (p.veh) p.veh.g.removeFromParent(); p.veh = null;
@@ -66,10 +66,10 @@ const NET = (() => {
     for (const p of peers.values()) {
       const S = p.snaps, s = sample(p, T), fresh = S.length && now() - S[S.length - 1].t < 4, far = s ? Math.hypot(s[0] - RM.x, s[2] - RM.z) : 1e9, show = !!s && fresh && !s[11] && far < FAR;
       if (!show) { if (p.hero) p.hero.g.visible = false; if (p.veh) p.veh.g.visible = false; if (p.tag) p.tag.visible = false; p.shown = false; continue; }
-      p.x = s[0]; p.y = s[1]; p.z = s[2]; p.shown = true; let top = 2.02;
+      p.x = s[0]; p.y = s[1]; p.z = s[2]; p.shown = true; let top = 1.92;
       if (s[6]) {
         const v = vehicle(p, s[6], s[10]); if (p.hero) p.hero.g.visible = false;
-        if (v) { v.x = s[0]; v.y = s[1]; v.z = s[2]; v.yaw = s[7]; v.v = s[8]; v.steer = s[9]; v.g.visible = true; try { poseVehicle(v, dt); } catch (e) { v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = -v.yaw; } top = Math.max((VEHICLES[s[6]] || {}).h || 1.5, 1.62) + .78; }
+        if (v) { v.x = s[0]; v.y = s[1]; v.z = s[2]; v.yaw = s[7]; v.v = s[8]; v.steer = s[9]; v.g.visible = true; try { poseVehicle(v, dt); } catch (e) { v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = -v.yaw; } top = Math.max((VEHICLES[s[6]] || {}).h || 1.5, 1.62) + .55; }
       } else {
         if (p.veh) p.veh.g.visible = false; if (!p.hero) { p.hero = HERO.spawn(typeof CHARS !== 'undefined' ? CHARS.get(p.ch) : null); surface.add(p.hero.g); }
         const g = p.hero.g; g.visible = true; g.position.set(s[0], s[1], s[2]); g.rotation.y = -s[3]; if (HERO.playOther && s.length > 13) { const nm = s[12] || ''; if (nm !== p.act || (nm && s[13] !== p.actN)) { p.act = nm; p.actN = s[13]; try { HERO.playOther(p.hero, nm, nm ? { rate: s[14] || 1, hold: !!(s[15] & 1), walk: !!(s[15] & 2), fade: .1, then: nm === 'sit' ? 'sitIdle' : undefined } : undefined); } catch (e) { } } }
