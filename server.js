@@ -19,7 +19,7 @@ function allowed(rel) {
 }
 function serve(req, res) {
   let rel; try { rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html'; } catch (e) { rel = '\0'; }
-  if (rel === 'healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (rel === 'healthz' || rel === 'alive') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   if ((req.method !== 'GET' && req.method !== 'HEAD') || !allowed(rel)) { res.writeHead(404); return res.end(); }
   const file = path.join(ROOT, rel);
   fs.stat(file, (err, st) => {

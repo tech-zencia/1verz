@@ -1,5 +1,5 @@
 /* The "Play with friends" part of the start screen: your name, make a room or join one with its code, copy the invite link, leave.
-   It shows only where the game comes from server.js (which answers /healthz); from plain files there is nobody to connect to.
+   It shows only where the game comes from server.js (which answers /alive; Cloud Run keeps /healthz for itself); from plain files there is nobody to connect to.
    The connection itself is net.js. */
 'use strict';
 addEventListener('load', () => {
@@ -27,5 +27,5 @@ addEventListener('load', () => {
     else if (s.stopped) { note.textContent = s.stopped; NET.leave(); } else if (busy) note.textContent = 'Joining...';
   }
   NET.onchange = draw;
-  fetch('healthz', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { if (t.trim() !== 'ok') return; box.hidden = false; draw(); if (Q.has('room') && !name.value && !menu.inert) name.focus(); }).catch(() => { });
+  fetch('alive', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { if (t.trim() !== 'ok') return; box.hidden = false; draw(); if (Q.has('room') && !name.value && !menu.inert) name.focus(); }).catch(() => { });
 });
