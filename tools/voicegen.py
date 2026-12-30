@@ -33,12 +33,12 @@ def key(s):                                   # the same hash as clipKey() in vo
 
 def jobs():
     todo = []                                 # (key text, voice, rate, pitch, what to say)
-    src = open(os.path.join(HERE, 'voice.js'), encoding='utf-8').read()
+    src = open(os.path.join(HERE, 'js', 'voice.js'), encoding='utf-8').read()
     for m in re.finditer(r"\{ hi: '([^']*)', en: '([^']*)'(?:, g: '([mf])')? \}", src):
         hi, en, g = m.groups()
         for k in ([g] if g else ['m', 'f']):
             todo.append(('s|%s|%s' % (k, en), *STREET[k], hi))
-    src = open(os.path.join(HERE, 'jobs.js'), encoding='utf-8').read()
+    src = open(os.path.join(HERE, 'js', 'jobs.js'), encoding='utf-8').read()
     for m in re.finditer(r"\[([GMZNB])_, '((?:[^'\\]|\\.)*)'\]", src):
         name, text = LETTER[m.group(1)], m.group(2).replace("\\'", "'")
         todo.append(('j|%s|%s' % (name, text), *WHO[name], text))

@@ -1,8 +1,10 @@
 # only the files the game needs go into the container
 *
 !index.html
-!*.js
+!server.js
+!js
+!js/**
 !voice
 !voice/**
 # the owner's own avatar stays on the owner's computer
-me.js
+js/me.js

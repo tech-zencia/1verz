@@ -14,7 +14,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const zipped = new Map();   /* path -> { m: time changed, z: gzip bytes } */
 function allowed(rel) {
   if (rel.includes('..') || rel.includes('\0')) return false; const parts = rel.split('/');
-  if (parts.length === 1) return rel === 'index.html' || (rel.endsWith('.js') && rel !== 'server.js' && (DEV || rel !== 'me.js'));   /* the owner's own avatar is never served from the live server */
+  if (parts.length === 1) return rel === 'index.html'; if (parts[0] === 'js') return parts.length === 2 && rel.endsWith('.js') && (DEV || parts[1] !== 'me.js');   /* the owner's own avatar is never served from the live server */
   if (parts[0] === 'voice') return true; return DEV && parts[0] === 'tools' && /\.(js|json)$/.test(rel);
 }
 function serve(req, res) {

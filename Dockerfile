@@ -6,7 +6,8 @@ FROM node:22-alpine
 
 WORKDIR /app
 ENV PORT=8080 NODE_ENV=production
-COPY index.html *.js ./
+COPY index.html server.js ./
+COPY js/ ./js/
 COPY voice/ ./voice/
 
 USER node

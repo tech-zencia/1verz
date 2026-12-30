@@ -114,3 +114,15 @@ All are CC BY 4.0: the authors must stay credited wherever the game is shown (th
 `tools/characters/` holds the scripts that made `anim.js`, `anim-ride.js`, `sanjay.js`, `kurta.js` and `people.js` (`p0.py` to `p3.py`, in that order; 0 and 2 run in Blender) from the downloaded files.
 #   1 v e r z  
  
+## Folders
+
+| Where | What |
+|---|---|
+| `index.html` | The page that loads the game |
+| `server.js` | The game server: serves the files and runs the multiplayer rooms |
+| `js/` | Every game script (city, vehicles, characters, police, fighting, multiplayer) |
+| `voice/` | Recorded voice clips |
+| `pictures/` | Screenshots taken while building and testing; the game does not use them |
+| `tools/` | Scripts that make the map, vehicle and character data, and the tests |
+| `marketing/` | Marketing plan and clips |
+| `Dockerfile` | Builds the container that runs `server.js` on Cloud Run |

@@ -1,5 +1,5 @@
 // Route finder checks without a browser. Run in the project folder: node tools/gpstest.js [routes] [seed]
-const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const vm = require('vm'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..', 'js'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const c = { console, performance, Math, addEventListener() { }, requestAnimationFrame() { }, document: {}, $: () => ({ addEventListener() { } }), toast(t) { c.told = t; } }; c.window = c; vm.createContext(c); vm.runInContext(read('mapdata.js'), c);
 vm.runInContext(`var D = LKO, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;` + `const RM = { on: false, x: 0, y: 0, z: 0, yaw: 0, veh: null }, ROAM = { h: {}, on(e, f) { (this.h[e] = this.h[e] || []).push(f); }, fire(e, ...a) { for (const f of this.h[e] || []) f(...a); } };\n` + read('gps.js').replace("'use strict';", '') + `\n;Object.assign(window, { GPS, RM, ROAM, T: () => gpsTarget })`, c);
 const N = +process.argv[2] || 1000; let seed = +process.argv[3] || 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = l => l[Math.floor(rnd() * l.length)], hyp = Math.hypot;

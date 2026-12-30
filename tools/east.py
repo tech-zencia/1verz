@@ -38,7 +38,7 @@ m = {
     'dil': {'road': g(1278066034)},
 }
 s = json.dumps(m, separators=(',', ':'))
-f = os.path.join(HERE, '..', 'east.js')
+f = os.path.join(HERE, '..', 'js', 'east.js')
 t = open(f, encoding='utf8').read()
 t2 = re.sub(r'/\*MAP\*/.*?/\*END MAP\*/', lambda _: '/*MAP*/EAST.map = ' + s + ';/*END MAP*/', t, flags=re.S)
 assert t2 != t or 'EAST.map = ' + s in t, 'no MAP block found'
