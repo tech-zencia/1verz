@@ -1,6 +1,6 @@
-import json,base64,io,numpy as np
+import json,base64,io,os,numpy as np
 from PIL import Image
-SRC='C:/Users/OMEN/Desktop/lko metro/js/sanjay.js'
+SRC=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','js','sanjay.js')
 def load():
     s=open(SRC,encoding='utf8').read(); i=s.index('const SANJAY = ')+len('const SANJAY = '); return json.loads(s[i:s.rindex('}')+1])
 B=lambda t,dt:np.frombuffer(base64.b64decode(t),dtype=dt)
